@@ -8,8 +8,8 @@
 - 產品核心：實體齒輪連動撥針鐘面（非報時器）、5 分鐘刻度環切換、12/24 時制切換、60 進位經過時間軸＋鐘面扇形弧雙向連動＋湊整拆解步驟、三大練習模式（看鐘回答／撥針出題／經過時間）。
 
 ## 預覽編號與 Beta 狀態
-- `version.js`：`const RELEASE = 'v001';`（符合三位數標準格式供 `sw.js`/`history.mjs` 數值解析）
-- 畫面頁首顯示：`v001 · Beta by TaiOne`（`v001 · Beta` 與 `by TaiOne` 同列純文字、不可點擊）
+- `version.js`：`const RELEASE = 'v002';`（符合三位數標準格式供 `sw.js`/`history.mjs` 數值解析）
+- 畫面頁首顯示：`v002 · Beta by TaiOne`（`v002 · Beta` 與 `by TaiOne` 同列純文字、不可點擊）
 - 本版經使用者全自動授權直接首發 `v001 · Beta`；日後轉正式版（移除 `Beta` 標記）前須通過 5 角色黑盒假人驗貨（Persona QA）。
 
 ## 檔案分工、資料保存與離線機制
@@ -59,7 +59,13 @@ node tools/catalog.mjs --refresh
 ```
 
 ## 驗證狀態與已知限制
-- **已通過自動化驗收（2026-12-25）**：
+- **v002 · Beta 依 `docs/REVIEW.md` 完成關鍵 Bug 與 Top 3 修繕（2026-12-26）**：
+  - **24h 測驗盲猜修繕**：`Read` 24h 顯示明確時段標籤（`上午 (00–11)` / `下午 (12–23)`）；`Set` 24h 開放 `#ampmToggle` 切換上下午並在指針位置對但時段錯時精準提示。
+  - **測驗防呆與公平連勝**：`Read` 模式鎖定鐘面拖曳與鍵盤改針；答錯不再直接洩露解答，改給方向／對齊提示並開放「下一題」，答錯過重答不累加連勝；數字輸入框支援 `Enter` 送出，`Read`/`Elapsed` 分鐘步進依難度自適應（L1 ±30 / L2 ±5 / L3 ±1）。
+  - **`Elapsed` 動線與觸控熱區**：進入 `Elapsed` 隱藏無關的 `#readoutPanel`，以 CSS `order` 將 `#elapsedPanel`（起訖題目與時間軸）置於 `#quizPanel`（作答框）上方；教師 Hash 派題時鎖定起訖滑塊防誤改；兩顆時間軸滑塊加上 `r="22"` 透明 hit 圈達 `≥44×44px`。
+  - **首屏 80/20 減壓與規範對齊**：`Dial` 預設乾淨鐘面＋收合經過時間軸（附記憶切換鈕 `#toggleDialElapsed`，開啟帶區間的分享連結時自動展開）；移除 `？` 對話框內重複的 `5 分鐘刻度`／`24 時制` 核取方塊；補齊 18 語系 7 個新鍵值；落實 R098 Top Layer Toast（`popover="manual"`）與全按鈕 `≥44px`（R100）；已重建 `offline.html`。
+  - **自動化驗收全過**：`node --test tools/verify.mjs tools/clock-engine.test.mjs`（25/25）、`stability-lint.mjs time-dial`（0 error / 0 warn）、`stability-smoke.mjs time-dial`（5/5 gates）。
+- **既有自動化驗收（2026-12-25）**：
   - `node --test tools/verify.mjs tools/clock-engine.test.mjs`：25/25 通過
   - `node tools/stability-lint.mjs time-dial`：0 error(s), 0 warn(s)
   - `node tools/stability-smoke.mjs time-dial`：5/5 通過

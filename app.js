@@ -13,7 +13,7 @@
   const TL_RIGHT = 338;
   const TL_WIDTH = TL_RIGHT - TL_LEFT;
 
-  const versionLabel = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' · Beta';
+  const versionLabel = (typeof RELEASE === 'string' ? RELEASE : 'v002') + ' · Beta';
   el('version').textContent = versionLabel;
 
   // Global error escape hatch
@@ -42,6 +42,7 @@
         use24h: Boolean(parsed.use24h),
         showFiveTicks: parsed.showFiveTicks !== false,
         soundOn: parsed.soundOn !== false,
+        showDialElapsed: Boolean(parsed.showDialElapsed),
         level: E.LEVELS.includes(Number(parsed.level)) ? Number(parsed.level) : 2
       };
     } catch {
@@ -56,6 +57,7 @@
         use24h: state.use24h,
         showFiveTicks: state.showFiveTicks,
         soundOn: state.soundOn,
+        showDialElapsed: state.showDialElapsed,
         level: state.level
       }));
     } catch {}
@@ -87,11 +89,13 @@
     use24h: saved ? saved.use24h : false,
     showFiveTicks: saved ? saved.showFiveTicks : true,
     soundOn: saved ? saved.soundOn : true,
+    showDialElapsed: saved ? saved.showDialElapsed : false,
     level: saved ? saved.level : 2,
     streak: 0,
     quiz: null,          // { mode, target, start, end }
     quizChecked: false,
     quizCorrect: false,
+    quizTriedWrong: false,
     showHintHands: false,
     isChallenge: false,
     dragging: null,      // 'minute' | 'hour' | 'start' | 'end'
@@ -208,8 +212,16 @@
     const toast = el('toast');
     toast.textContent = msg;
     toast.hidden = false;
+    if (typeof toast.showPopover === 'function') {
+      try { toast.showPopover(); } catch {}
+    }
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => { toast.hidden = true; }, 1800);
+    state.toastTimer = setTimeout(() => {
+      if (typeof toast.hidePopover === 'function') {
+        try { toast.hidePopover(); } catch {}
+      }
+      toast.hidden = true;
+    }, 1800);
   }
 
   // Build static clock face layers once
@@ -298,7 +310,7 @@
   function renderElapsedArc() {
     const layer = el('elapsedLayer');
     layer.replaceChildren();
-    if (state.mode !== 'dial' && state.mode !== 'elapsed') return;
+    if (state.mode !== 'elapsed' && !(state.mode === 'dial' && state.showDialElapsed)) return;
 
     const info = E.elapsedInfo(state.start, state.end);
     const sHand = E.handAngles(info.start);
@@ -411,8 +423,23 @@
     const parts = E.splitTime(state.time);
     el('digitalTime').textContent = E.formatClock(state.time, state.use24h);
     el('periodLabel').textContent = state.use24h ? '24h' : (parts.isPM ? t.pm : t.am);
-    el('ampmToggle').textContent = parts.isPM ? t.pm : t.am;
-    el('ampmToggle').hidden = state.use24h || state.mode === 'read' || state.mode === 'set';
+    const isSet24 = state.mode === 'set' && state.use24h;
+    el('ampmToggle').textContent = isSet24
+      ? (parts.isPM ? `${t.pm} (12–23)` : `${t.am} (00–11)`)
+      : (parts.isPM ? t.pm : t.am);
+    el('ampmToggle').setAttribute('aria-pressed', String(isSet24));
+    el('ampmToggle').hidden = state.mode === 'read' || (state.use24h && state.mode !== 'set') || (state.mode === 'set' && !state.use24h);
+  }
+
+  function syncReadHourBounds() {
+    const inp = el('ansHour');
+    inp.max = state.use24h ? '23' : '12';
+    inp.min = state.use24h ? '0' : '1';
+    const cur = parseInt(inp.value, 10);
+    if (!Number.isNaN(cur)) {
+      if (!state.use24h && cur === 0) inp.value = '12';
+      else if (!state.use24h && cur > 12) inp.value = String(cur - 12);
+    }
   }
 
   function renderVisibilityAndModes() {
@@ -421,6 +448,7 @@
     const isRead = state.mode === 'read';
     const isSet = state.mode === 'set';
     const isElapsed = state.mode === 'elapsed';
+    const isElapsedLocked = isElapsed && state.isChallenge;
 
     for (const btn of document.querySelectorAll('.mode-btn')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
@@ -429,40 +457,59 @@
       btn.setAttribute('aria-pressed', String(Number(btn.dataset.level) === state.level));
     }
 
+    el('clockSvg').classList.toggle('locked', isRead);
+    document.querySelector('.control-stage').classList.toggle('mode-elapsed', isElapsed);
+    el('startHandle').classList.toggle('locked', isElapsedLocked);
+    el('endHandle').classList.toggle('locked', isElapsedLocked);
+    el('startHandle').setAttribute('aria-disabled', String(isElapsedLocked));
+    el('endHandle').setAttribute('aria-disabled', String(isElapsedLocked));
+
     el('fiveMinLayer').style.display = state.showFiveTicks ? '' : 'none';
     el('hours24Layer').style.display = state.use24h ? '' : 'none';
     el('toggleFive').setAttribute('aria-pressed', String(state.showFiveTicks));
     el('toggle24h').setAttribute('aria-pressed', String(state.use24h));
     el('toggle24h').textContent = state.use24h ? t.toggle24h : t.toggle12h;
-    el('prefFive').checked = state.showFiveTicks;
-    el('pref24h').checked = state.use24h;
     el('prefSound').checked = state.soundOn;
 
-    // Hide digital readout during Read / Set challenges so kids truly read/turn the hands.
-    el('readoutPanel').hidden = isRead || isSet;
+    // Show digital readout only in Dial mode; hide during Read / Set / Elapsed challenges.
+    el('readoutPanel').hidden = !isDial;
     el('quizPanel').hidden = isDial;
-    el('elapsedPanel').hidden = isRead || isSet;
+    el('toggleDialElapsed').hidden = !isDial;
+    el('toggleDialElapsed').setAttribute('aria-expanded', String(state.showDialElapsed));
+    el('toggleDialElapsedText').textContent = state.showDialElapsed ? t.hideElapsedBar : t.toggleElapsedBar;
+    el('elapsedPanel').hidden = isRead || isSet || (isDial && !state.showDialElapsed);
     el('elapsedSetRow').hidden = !isDial;
-    el('elapsedReadoutBox').hidden = isElapsed && !state.quizChecked;
-    el('bridgeWrap').hidden = isElapsed && !state.quizChecked;
+    el('elapsedReadoutBox').hidden = isElapsed && !state.quizCorrect;
+    el('bridgeWrap').hidden = isElapsed && !state.quizCorrect;
     el('challengeBanner').hidden = !state.isChallenge;
 
+    const periodCue = el('readPeriodCue');
     if (!isDial && state.quiz) {
       el('streakCount').textContent = String(state.streak);
       el('readAnswerRow').hidden = !isRead;
       el('elapsedAnswerRow').hidden = !isElapsed;
       el('quizTargetWrap').hidden = !isSet;
-      if (isRead) el('quizPrompt').textContent = t.readPrompt;
-      else if (isSet) {
+      if (isRead) {
+        el('quizPrompt').textContent = t.readPrompt;
+        const tp = E.splitTime(state.quiz.target);
+        periodCue.hidden = !state.use24h;
+        periodCue.textContent = tp.isPM ? `${t.pm} (12–23)` : `${t.am} (00–11)`;
+      } else if (isSet) {
+        periodCue.hidden = true;
         el('quizPrompt').textContent = t.setPrompt;
         const tp = E.splitTime(state.quiz.target);
-        el('quizTargetPeriod').textContent = state.use24h ? '24h' : (tp.isPM ? t.pm : t.am);
+        el('quizTargetPeriod').textContent = state.use24h
+          ? `24h · ${tp.isPM ? t.pm : t.am}`
+          : (tp.isPM ? t.pm : t.am);
         el('quizTargetText').textContent = E.formatClock(state.quiz.target, state.use24h);
       } else if (isElapsed) {
+        periodCue.hidden = true;
         el('quizPrompt').textContent = t.elapsedPrompt;
       }
-      el('checkBtn').hidden = state.quizChecked && state.quizCorrect;
-      el('nextBtn').hidden = !(state.quizChecked && state.quizCorrect);
+      el('checkBtn').hidden = state.quizCorrect;
+      el('nextBtn').hidden = !state.quizChecked;
+    } else {
+      periodCue.hidden = true;
     }
   }
 
@@ -546,6 +593,7 @@
     state.mode = mode;
     state.quizChecked = false;
     state.quizCorrect = false;
+    state.quizTriedWrong = false;
     state.showHintHands = false;
     setFeedback('', '');
     if (preset) {
@@ -559,8 +607,7 @@
       state.lastTickInt = state.time;
       el('ansHour').value = state.use24h ? '12' : '12';
       el('ansMin').value = '0';
-      el('ansHour').max = state.use24h ? '23' : '12';
-      el('ansHour').min = state.use24h ? '0' : '1';
+      syncReadHourBounds();
     } else if (mode === 'set') {
       // Place hands away from the target so the learner drags to solve.
       const offset = (state.quiz.target % 720) === 0 ? 150 : 0;
@@ -592,27 +639,33 @@
         ok = E.checkTimeAnswer(candidate, state.quiz.target, state.use24h);
       }
       if (ok) {
-        state.streak += 1;
+        if (!state.quizTriedWrong) state.streak += 1;
         setFeedback(t.correctMsg, 'ok');
         playTick('correct');
       } else {
         state.streak = 0;
-        const formatted = E.formatClock(state.quiz.target, state.use24h);
-        setFeedback(formatTemplate(t.wrongReadMsg, { t: formatted }), 'err');
+        state.quizTriedWrong = true;
+        setFeedback(t.wrongReadTry, 'err');
         playTick('wrong');
       }
     } else if (state.mode === 'set') {
       ok = E.checkTimeAnswer(state.time, state.quiz.target, state.use24h);
       if (ok) {
-        state.streak += 1;
+        if (!state.quizTriedWrong) state.streak += 1;
         state.showHintHands = false;
         setFeedback(t.correctMsg, 'ok');
         playTick('correct');
       } else {
         state.streak = 0;
-        state.showHintHands = true;
-        const formatted = E.formatClock(state.quiz.target, state.use24h);
-        setFeedback(formatTemplate(t.wrongSetMsg, { t: formatted }), 'err');
+        state.quizTriedWrong = true;
+        const sameDialPos = (E.normDay(state.time) % E.MINUTES_PER_HALF_DAY) === (E.normDay(state.quiz.target) % E.MINUTES_PER_HALF_DAY);
+        if (state.use24h && sameDialPos) {
+          state.showHintHands = false;
+          setFeedback(t.wrongSetPeriodMsg, 'err');
+        } else {
+          state.showHintHands = true;
+          setFeedback(t.wrongSetTry, 'err');
+        }
         playTick('wrong');
       }
     } else if (state.mode === 'elapsed') {
@@ -621,13 +674,14 @@
       const targetDur = E.elapsedInfo(state.quiz.start, state.quiz.end).totalMinutes;
       ok = E.checkElapsedAnswer(dh, dm, targetDur);
       if (ok) {
-        state.streak += 1;
+        if (!state.quizTriedWrong) state.streak += 1;
         setFeedback(t.correctMsg, 'ok');
         playTick('correct');
       } else {
         state.streak = 0;
-        const info = E.elapsedInfo(state.quiz.start, state.quiz.end);
-        setFeedback(formatTemplate(t.wrongElapsedMsg, { h: info.hours, m: info.minutes, total: info.totalMinutes }), 'err');
+        state.quizTriedWrong = true;
+        const entered = (Number.isFinite(dh) ? dh : 0) * 60 + (Number.isFinite(dm) ? dm : 0);
+        setFeedback(entered < targetDur ? t.wrongElapsedLow : t.wrongElapsedHigh, 'err');
         playTick('wrong');
       }
     }
@@ -708,6 +762,7 @@
   }
 
   clockSvg.addEventListener('pointerdown', e => {
+    if (state.mode === 'read') return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     stopAnimation();
     ensureAudio();
@@ -757,6 +812,7 @@
 
   // Keyboard support on clock face
   clockSvg.addEventListener('keydown', e => {
+    if (state.mode === 'read') return;
     let delta = 0;
     if (e.key === 'ArrowRight') delta = e.shiftKey ? 5 : 1;
     else if (e.key === 'ArrowLeft') delta = e.shiftKey ? -5 : -1;
@@ -781,6 +837,7 @@
   for (const [id, kind] of [['startHandle', 'start'], ['endHandle', 'end']]) {
     const handle = el(id);
     handle.addEventListener('pointerdown', e => {
+      if (state.mode === 'elapsed' && state.isChallenge) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.stopPropagation();
       stopAnimation();
@@ -789,6 +846,7 @@
       try { timelineSvg.setPointerCapture(e.pointerId); } catch {}
     });
     handle.addEventListener('keydown', e => {
+      if (state.mode === 'elapsed' && state.isChallenge) return;
       const step = e.shiftKey ? 5 : 15;
       let d = 0;
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') d = step;
@@ -861,12 +919,12 @@
   el('toggle24h').onclick = () => {
     state.use24h = !state.use24h;
     savePrefs();
-    if (state.mode === 'read') {
-      el('ansHour').max = state.use24h ? '23' : '12';
-      el('ansHour').min = state.use24h ? '0' : '1';
-      if (!state.use24h && Number(el('ansHour').value) === 0) el('ansHour').value = '12';
-      if (!state.use24h && Number(el('ansHour').value) > 12) el('ansHour').value = String(Number(el('ansHour').value) - 12);
-    }
+    if (state.mode === 'read') syncReadHourBounds();
+    renderAll();
+  };
+  el('toggleDialElapsed').onclick = () => {
+    state.showDialElapsed = !state.showDialElapsed;
+    savePrefs();
     renderAll();
   };
   el('ampmToggle').onclick = () => {
@@ -888,14 +946,15 @@
   el('playElapsedBtn').onclick = playElapsedAnimation;
 
   // Answer steppers
-  function bindStepper(minusId, plusId, inputId, minFn, maxFn, wrap) {
+  function bindStepper(minusId, plusId, inputId, minFn, maxFn, wrap, stepFn) {
     const inp = el(inputId);
-    const apply = delta => {
+    const apply = dir => {
       const lo = minFn();
       const hi = maxFn();
+      const step = stepFn ? stepFn() : 1;
       let v = parseInt(inp.value, 10);
       if (Number.isNaN(v)) v = lo;
-      v += delta;
+      v += dir * step;
       if (wrap) {
         const span = hi - lo + 1;
         v = lo + (((v - lo) % span) + span) % span;
@@ -906,11 +965,18 @@
     };
     el(minusId).onclick = () => apply(-1);
     el(plusId).onclick = () => apply(1);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!el('checkBtn').hidden) checkQuizAnswer();
+        else if (!el('nextBtn').hidden) startQuiz(state.mode);
+      }
+    });
   }
   bindStepper('ansHourMinus', 'ansHourPlus', 'ansHour', () => (state.use24h ? 0 : 1), () => (state.use24h ? 23 : 12), true);
-  bindStepper('ansMinMinus', 'ansMinPlus', 'ansMin', () => 0, () => 59, true);
+  bindStepper('ansMinMinus', 'ansMinPlus', 'ansMin', () => 0, () => 59, true, () => E.stepForLevel(state.level));
   bindStepper('durHourMinus', 'durHourPlus', 'durHour', () => 0, () => 23, false);
-  bindStepper('durMinMinus', 'durMinPlus', 'durMin', () => 0, () => 59, true);
+  bindStepper('durMinMinus', 'durMinPlus', 'durMin', () => 0, () => 59, true, () => (state.level === 1 ? 30 : state.level === 2 ? 5 : 1));
 
   el('checkBtn').onclick = checkQuizAnswer;
   el('nextBtn').onclick = () => startQuiz(state.mode);
@@ -965,8 +1031,6 @@
   const dialog = document.querySelector('dialog');
   el('help').onclick = () => dialog.showModal();
   el('prefSound').onchange = e => { state.soundOn = e.target.checked; savePrefs(); };
-  el('prefFive').onchange = e => { state.showFiveTicks = e.target.checked; savePrefs(); renderVisibilityAndModes(); };
-  el('pref24h').onchange = e => { state.use24h = e.target.checked; savePrefs(); renderAll(); };
 
   // Global '?' keyboard shortcut to open Help when not typing in an input.
   document.addEventListener('keydown', e => {
@@ -1019,6 +1083,9 @@
     } else {
       state.mode = 'dial';
       state.quiz = null;
+      if (parsed.start !== undefined && parsed.end !== undefined) {
+        state.showDialElapsed = true;
+      }
       renderAll();
     }
     return true;

@@ -37,7 +37,7 @@
     <header class="topbar">
       <div class="brand-block">
         <strong id="appTitle" data-text="appTitle">Time Dial</strong>
-        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><span id="version">v002 · Beta</span> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <select id="language" aria-label="Language"></select>
@@ -153,7 +153,10 @@
             </div>
           </div>
 
-          <p id="quizPrompt" class="quiz-prompt"></p>
+          <div class="quiz-prompt-row">
+            <p id="quizPrompt" class="quiz-prompt"></p>
+            <span id="readPeriodCue" class="period-cue" hidden></span>
+          </div>
           <div id="quizTargetWrap" class="quiz-target-wrap" hidden>
             <span id="quizTargetPeriod" class="period-label"></span>
             <output id="quizTargetText" class="quiz-target" dir="ltr"></output>
@@ -208,7 +211,13 @@
           <p id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite"></p>
         </div>
 
-        <!-- 60-base Elapsed Time Bar panel (visible in dial and elapsed modes) -->
+        <!-- Dial mode toggle for 60-base Elapsed Time Bar (collapsed by default for 80/20 simplicity) -->
+        <button id="toggleDialElapsed" type="button" class="elapsed-toggle-btn" aria-expanded="false" aria-controls="elapsedPanel">
+          <span id="toggleDialElapsedText" data-text="toggleElapsedBar">Show elapsed time bar</span>
+          <span class="elapsed-toggle-chevron" aria-hidden="true">▾</span>
+        </button>
+
+        <!-- 60-base Elapsed Time Bar panel (visible in dial when expanded, and in elapsed mode) -->
         <div class="panel elapsed-panel" id="elapsedPanel">
           <div class="elapsed-head">
             <h2 class="panel-title" data-text="elapsedTitle">Elapsed Time Bar (60-base)</h2>
@@ -247,11 +256,13 @@
               <g id="timelineHandles">
                 <g id="startHandle" class="tl-handle tl-start" tabindex="0" role="slider" aria-label="Start" aria-valuemin="0" aria-valuemax="1439">
                   <line x1="0" y1="18" x2="0" y2="48"></line>
-                  <circle cx="0" cy="14" r="9"></circle>
+                  <circle class="tl-knob" cx="0" cy="14" r="9"></circle>
+                  <circle class="tl-hit" cx="0" cy="14" r="22"></circle>
                 </g>
                 <g id="endHandle" class="tl-handle tl-end" tabindex="0" role="slider" aria-label="End" aria-valuemin="0" aria-valuemax="1439">
                   <line x1="0" y1="30" x2="0" y2="56"></line>
-                  <circle cx="0" cy="56" r="9"></circle>
+                  <circle class="tl-knob" cx="0" cy="56" r="9"></circle>
+                  <circle class="tl-hit" cx="0" cy="56" r="22"></circle>
                 </g>
               </g>
             </svg>
@@ -271,7 +282,7 @@
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -284,14 +295,6 @@
       <div class="pref-row">
         <label for="prefSound" data-text="sound">Tick sound</label>
         <input id="prefSound" type="checkbox" checked>
-      </div>
-      <div class="pref-row">
-        <label for="prefFive" data-text="fiveMin">5-min ring</label>
-        <input id="prefFive" type="checkbox" checked>
-      </div>
-      <div class="pref-row">
-        <label for="pref24h" data-text="toggle24h">24h</label>
-        <input id="pref24h" type="checkbox">
       </div>
     </section>
 

@@ -4,7 +4,7 @@
 
 An interactive **gear-coupled analog clock and 60-base elapsed time bar** designed for elementary school learners (grades 1–6), parents, and teachers. It runs 100% locally in your browser with zero ads, zero tracking of user actions, and full offline support.
 
-> Current release: **v001 · Beta** — core dial mechanics, elapsed arc, quiz modes, URL hash challenges, 18 languages, and standalone offline HTML are ready for live feedback.
+> Current release: **v002 · Beta** — core dial mechanics, clean 80/20 default dial with collapsible 60-base elapsed bar, improved 24h Read/Set/Elapsed quizzes, URL hash challenges, 18 languages, and standalone offline HTML.
 
 ## Features
 

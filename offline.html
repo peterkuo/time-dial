@@ -180,8 +180,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .challenge-banner[hidden] { display: none; }
 .challenge-banner button {
-  min-height: 36px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 4px 12px;
   font-size: 0.85rem;
   background: var(--surface);
   border-color: rgba(196, 94, 36, 0.35);
@@ -238,6 +238,14 @@ button:disabled { opacity: 0.55; cursor: default; }
   border-radius: 50%;
 }
 .clock-svg.dragging { cursor: grabbing; }
+.clock-svg.locked {
+  cursor: default;
+  touch-action: pan-y;
+}
+.clock-svg.locked .hand-hit,
+.clock-svg.locked .hand-knob-hit {
+  cursor: default;
+}
 
 .bezel {
   fill: var(--surface-alt);
@@ -417,6 +425,38 @@ button:disabled { opacity: 0.55; cursor: default; }
   gap: 12px;
   min-width: 0;
 }
+.control-stage.mode-elapsed #elapsedPanel { order: 1; }
+.control-stage.mode-elapsed #quizPanel { order: 2; }
+
+.elapsed-toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.elapsed-toggle-btn[hidden] { display: none; }
+.elapsed-toggle-btn[aria-expanded="true"] {
+  border-style: solid;
+  border-color: rgba(196, 94, 36, 0.4);
+  background: var(--arc-soft);
+  color: #7c3812;
+}
+.elapsed-toggle-chevron {
+  font-size: 0.95rem;
+  transition: transform 0.16s ease;
+}
+.elapsed-toggle-btn[aria-expanded="true"] .elapsed-toggle-chevron {
+  transform: rotate(180deg);
+}
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -580,12 +620,14 @@ button:disabled { opacity: 0.55; cursor: default; }
   pointer-events: none;
 }
 .tl-handle { cursor: ew-resize; }
+.tl-handle.locked { cursor: default; opacity: 0.72; }
 .tl-handle line { stroke-width: 3; stroke-linecap: round; }
-.tl-handle circle { stroke-width: 2.5; }
+.tl-handle circle.tl-knob { stroke-width: 2.5; }
+.tl-handle circle.tl-hit { fill: transparent; stroke: none; }
 .tl-start line { stroke: var(--arc-stroke); }
-.tl-start circle { fill: var(--surface); stroke: var(--arc-stroke); }
+.tl-start circle.tl-knob { fill: var(--surface); stroke: var(--arc-stroke); }
 .tl-end line { stroke: var(--accent); }
-.tl-end circle { fill: var(--accent); stroke: var(--surface); }
+.tl-end circle.tl-knob { fill: var(--accent); stroke: var(--surface); }
 
 .elapsed-set-row {
   display: grid;
@@ -644,7 +686,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   border-radius: 10px;
 }
 .lv-btn {
-  min-height: 38px;
+  min-height: 44px;
   padding: 4px 9px;
   border: 0;
   border-radius: 8px;
@@ -670,11 +712,31 @@ button:disabled { opacity: 0.55; cursor: default; }
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.quiz-prompt {
+.quiz-prompt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 4px 0 8px;
+}
+.quiz-prompt {
+  margin: 0;
   font-size: 1rem;
   font-weight: 600;
 }
+.period-cue {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.period-cue[hidden] { display: none; }
 .quiz-target-wrap {
   display: flex;
   align-items: baseline;
@@ -829,6 +891,13 @@ button:disabled { opacity: 0.55; cursor: default; }
   text-align: center;
 }
 .toast[hidden] { display: none; }
+.toast:popover-open {
+  position: fixed;
+  inset: auto auto max(22px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
+  transform: translateX(-50%);
+}
 
 /* Help Dialog */
 dialog {
@@ -989,7 +1058,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     <header class="topbar">
       <div class="brand-block">
         <strong id="appTitle" data-text="appTitle">Time Dial</strong>
-        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><span id="version">v002 · Beta</span> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <select id="language" aria-label="Language"></select>
@@ -1105,7 +1174,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
             </div>
           </div>
 
-          <p id="quizPrompt" class="quiz-prompt"></p>
+          <div class="quiz-prompt-row">
+            <p id="quizPrompt" class="quiz-prompt"></p>
+            <span id="readPeriodCue" class="period-cue" hidden></span>
+          </div>
           <div id="quizTargetWrap" class="quiz-target-wrap" hidden>
             <span id="quizTargetPeriod" class="period-label"></span>
             <output id="quizTargetText" class="quiz-target" dir="ltr"></output>
@@ -1160,7 +1232,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
           <p id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite"></p>
         </div>
 
-        <!-- 60-base Elapsed Time Bar panel (visible in dial and elapsed modes) -->
+        <!-- Dial mode toggle for 60-base Elapsed Time Bar (collapsed by default for 80/20 simplicity) -->
+        <button id="toggleDialElapsed" type="button" class="elapsed-toggle-btn" aria-expanded="false" aria-controls="elapsedPanel">
+          <span id="toggleDialElapsedText" data-text="toggleElapsedBar">Show elapsed time bar</span>
+          <span class="elapsed-toggle-chevron" aria-hidden="true">▾</span>
+        </button>
+
+        <!-- 60-base Elapsed Time Bar panel (visible in dial when expanded, and in elapsed mode) -->
         <div class="panel elapsed-panel" id="elapsedPanel">
           <div class="elapsed-head">
             <h2 class="panel-title" data-text="elapsedTitle">Elapsed Time Bar (60-base)</h2>
@@ -1199,11 +1277,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
               <g id="timelineHandles">
                 <g id="startHandle" class="tl-handle tl-start" tabindex="0" role="slider" aria-label="Start" aria-valuemin="0" aria-valuemax="1439">
                   <line x1="0" y1="18" x2="0" y2="48"></line>
-                  <circle cx="0" cy="14" r="9"></circle>
+                  <circle class="tl-knob" cx="0" cy="14" r="9"></circle>
+                  <circle class="tl-hit" cx="0" cy="14" r="22"></circle>
                 </g>
                 <g id="endHandle" class="tl-handle tl-end" tabindex="0" role="slider" aria-label="End" aria-valuemin="0" aria-valuemax="1439">
                   <line x1="0" y1="30" x2="0" y2="56"></line>
-                  <circle cx="0" cy="56" r="9"></circle>
+                  <circle class="tl-knob" cx="0" cy="56" r="9"></circle>
+                  <circle class="tl-hit" cx="0" cy="56" r="22"></circle>
                 </g>
               </g>
             </svg>
@@ -1223,7 +1303,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -1236,14 +1316,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
       <div class="pref-row">
         <label for="prefSound" data-text="sound">Tick sound</label>
         <input id="prefSound" type="checkbox" checked>
-      </div>
-      <div class="pref-row">
-        <label for="prefFive" data-text="fiveMin">5-min ring</label>
-        <input id="prefFive" type="checkbox" checked>
-      </div>
-      <div class="pref-row">
-        <label for="pref24h" data-text="toggle24h">24h</label>
-        <input id="pref24h" type="checkbox">
       </div>
     </section>
 
@@ -1288,7 +1360,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1400,7 +1472,14 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "prefsTitle": "Preferences"
+    "prefsTitle": "Preferences",
+    "toggleElapsedBar": "Show elapsed time bar",
+    "hideElapsedBar": "Hide elapsed time bar",
+    "wrongReadTry": "Not quite — check the hour and minute hands again.",
+    "wrongSetPeriodMsg": "Hands match! Tap AM/PM to switch the time of day.",
+    "wrongSetTry": "Close! Match the dashed orange hands and try again.",
+    "wrongElapsedLow": "A bit too short — try counting the bridge steps again.",
+    "wrongElapsedHigh": "A bit too long — try counting the bridge steps again."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1508,7 +1587,14 @@ const messages = {
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
     "updateFailed": "更新失敗，請確認連線後再試。",
-    "prefsTitle": "偏好設定"
+    "prefsTitle": "偏好設定",
+    "toggleElapsedBar": "顯示經過時間軸",
+    "hideElapsedBar": "收合經過時間軸",
+    "wrongReadTry": "差一點！再仔細看看短針和長針喔。",
+    "wrongSetPeriodMsg": "指針位置對了！請按上午／下午切換時段。",
+    "wrongSetTry": "差一點！試著對齊橘色虛線指針再檢查一次。",
+    "wrongElapsedLow": "算得少了一點，再數看看湊整步驟喔。",
+    "wrongElapsedHigh": "算得多了一點，再數看看湊整步驟喔。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1616,7 +1702,14 @@ const messages = {
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
     "updateFailed": "更新失败，请检查网络后重试。",
-    "prefsTitle": "偏好设置"
+    "prefsTitle": "偏好设置",
+    "toggleElapsedBar": "显示经过时间轴",
+    "hideElapsedBar": "收起经过时间轴",
+    "wrongReadTry": "差一点！再仔细看看时针和分针吧。",
+    "wrongSetPeriodMsg": "指针位置对了！请按上午／下午切换时段。",
+    "wrongSetTry": "差一点！试着对齐橙色虚线指针再检查一次。",
+    "wrongElapsedLow": "算得少了一点，再数数凑整步骤吧。",
+    "wrongElapsedHigh": "算得多了一点，再数数凑整步骤吧。"
   },
   "ja": {
     "name": "日本語",
@@ -1724,7 +1817,14 @@ const messages = {
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
     "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
-    "prefsTitle": "設定"
+    "prefsTitle": "設定",
+    "toggleElapsedBar": "経過時間バーを表示",
+    "hideElapsedBar": "経過時間バーを閉じる",
+    "wrongReadTry": "おしい！短い針と長い針をもう一度よく見てみよう。",
+    "wrongSetPeriodMsg": "針の位置は正解！午前／午後を切り替えてみてね。",
+    "wrongSetTry": "おしい！オレンジ色の点線の針に合わせてみよう。",
+    "wrongElapsedLow": "少し短いよ。区切りの時刻まで順番に数えてみよう。",
+    "wrongElapsedHigh": "少し長いよ。区切りの時刻まで順番に数えてみよう。"
   },
   "ko": {
     "name": "한국어",
@@ -1832,7 +1932,14 @@ const messages = {
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
     "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
-    "prefsTitle": "설정"
+    "prefsTitle": "설정",
+    "toggleElapsedBar": "경과 시간 막대 보기",
+    "hideElapsedBar": "경과 시간 막대 접기",
+    "wrongReadTry": "아쉬워요! 시침과 분침을 다시 확인해 보세요.",
+    "wrongSetPeriodMsg": "바늘 위치가 맞아요! 오전/오후를 전환해 보세요.",
+    "wrongSetTry": "조금만 더! 주황색 점선 바늘에 맞춰 다시 확인해 보세요.",
+    "wrongElapsedLow": "조금 짧게 계산했어요. 정각 기준으로 다시 세어 보세요.",
+    "wrongElapsedHigh": "조금 길게 계산했어요. 정각 기준으로 다시 세어 보세요."
   },
   "es": {
     "name": "Español",
@@ -1940,7 +2047,14 @@ const messages = {
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
     "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
-    "prefsTitle": "Preferencias"
+    "prefsTitle": "Preferencias",
+    "toggleElapsedBar": "Mostrar barra de tiempo transcurrido",
+    "hideElapsedBar": "Ocultar barra de tiempo transcurrido",
+    "wrongReadTry": "Casi — revisa de nuevo las agujas de la hora y los minutos.",
+    "wrongSetPeriodMsg": "¡Las agujas coinciden! Toca AM/PM para cambiar el período.",
+    "wrongSetTry": "¡Cerca! Alinea las agujas con las líneas naranjas y vuelve a intentar.",
+    "wrongElapsedLow": "Un poco corto — vuelve a contar los pasos hasta la hora en punto.",
+    "wrongElapsedHigh": "Un poco largo — vuelve a contar los pasos hasta la hora en punto."
   },
   "pt": {
     "name": "Português",
@@ -2048,7 +2162,14 @@ const messages = {
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
     "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
-    "prefsTitle": "Preferências"
+    "prefsTitle": "Preferências",
+    "toggleElapsedBar": "Mostrar barra de tempo decorrido",
+    "hideElapsedBar": "Ocultar barra de tempo decorrido",
+    "wrongReadTry": "Quase lá — observe os ponteiros das horas e dos minutos novamente.",
+    "wrongSetPeriodMsg": "Os ponteiros estão certos! Toque em AM/PM para alternar o período.",
+    "wrongSetTry": "Perto! Alinhe com os ponteiros laranja tracejados e tente de novo.",
+    "wrongElapsedLow": "Um pouco curto — tente contar os passos até a hora cheia novamente.",
+    "wrongElapsedHigh": "Um pouco longo — tente contar os passos até a hora cheia novamente."
   },
   "fr": {
     "name": "Français",
@@ -2156,7 +2277,14 @@ const messages = {
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
     "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
-    "prefsTitle": "Préférences"
+    "prefsTitle": "Préférences",
+    "toggleElapsedBar": "Afficher la barre de temps écoulé",
+    "hideElapsedBar": "Masquer la barre de temps écoulé",
+    "wrongReadTry": "Presque — regarde encore l’aiguille des heures et celle des minutes.",
+    "wrongSetPeriodMsg": "Les aiguilles sont justes ! Appuie sur AM/PM pour changer de période.",
+    "wrongSetTry": "Presque ! Aligne les aiguilles sur les pointillés orange et réessaie.",
+    "wrongElapsedLow": "Un peu trop court — recompte les étapes vers l’heure pile.",
+    "wrongElapsedHigh": "Un peu trop long — recompte les étapes vers l’heure pile."
   },
   "de": {
     "name": "Deutsch",
@@ -2264,7 +2392,14 @@ const messages = {
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
     "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
-    "prefsTitle": "Einstellungen"
+    "prefsTitle": "Einstellungen",
+    "toggleElapsedBar": "Zeitspannen-Leiste anzeigen",
+    "hideElapsedBar": "Zeitspannen-Leiste ausblenden",
+    "wrongReadTry": "Knapp daneben — schau dir Stunden- und Minutenzeiger noch einmal an.",
+    "wrongSetPeriodMsg": "Die Zeiger stimmen! Tippe auf AM/PM, um die Tageszeit zu wechseln.",
+    "wrongSetTry": "Fast! Richte die Zeiger an den gestrichelten Linien aus und prüfe erneut.",
+    "wrongElapsedLow": "Etwas zu kurz — zähle die Schritte bis zur vollen Stunde noch einmal.",
+    "wrongElapsedHigh": "Etwas zu lang — zähle die Schritte bis zur vollen Stunde noch einmal."
   },
   "it": {
     "name": "Italiano",
@@ -2372,7 +2507,14 @@ const messages = {
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
     "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
-    "prefsTitle": "Preferenze"
+    "prefsTitle": "Preferenze",
+    "toggleElapsedBar": "Mostra barra del tempo trascorso",
+    "hideElapsedBar": "Nascondi barra del tempo trascorso",
+    "wrongReadTry": "Quasi — controlla di nuovo la lancetta delle ore e dei minuti.",
+    "wrongSetPeriodMsg": "Le lancette coincidono! Tocca AM/PM per cambiare fascia oraria.",
+    "wrongSetTry": "Vicino! Allinea le lancette con quelle tratteggiate arancioni e riprova.",
+    "wrongElapsedLow": "Un po’ troppo poco — riconta i passaggi fino all’ora intera.",
+    "wrongElapsedHigh": "Un po’ troppo — riconta i passaggi fino all’ora intera."
   },
   "ru": {
     "name": "Русский",
@@ -2480,7 +2622,14 @@ const messages = {
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
     "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
-    "prefsTitle": "Настройки"
+    "prefsTitle": "Настройки",
+    "toggleElapsedBar": "Показать шкалу прошедшего времени",
+    "hideElapsedBar": "Скрыть шкалу прошедшего времени",
+    "wrongReadTry": "Почти — посмотри ещё раз на часовую и минутную стрелки.",
+    "wrongSetPeriodMsg": "Стрелки на месте! Нажми AM/PM, чтобы сменить половину суток.",
+    "wrongSetTry": "Близко! Совмести стрелки с оранжевым пунктиром и проверь снова.",
+    "wrongElapsedLow": "Немного маловато — пересчитай шаги до целого часа.",
+    "wrongElapsedHigh": "Немного многовато — пересчитай шаги до целого часа."
   },
   "tr": {
     "name": "Türkçe",
@@ -2588,7 +2737,14 @@ const messages = {
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
     "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
-    "prefsTitle": "Tercihler"
+    "prefsTitle": "Tercihler",
+    "toggleElapsedBar": "Geçen süre çubuğunu göster",
+    "hideElapsedBar": "Geçen süre çubuğunu gizle",
+    "wrongReadTry": "Az kaldı — akrep ve yelkovanı tekrar kontrol et.",
+    "wrongSetPeriodMsg": "İbreler doğru! Günün dilimini değiştirmek için AM/PM düğmesine dokun.",
+    "wrongSetTry": "Çok yakın! Turuncu kesikli ibrelerle hizalayıp tekrar dene.",
+    "wrongElapsedLow": "Biraz kısa oldu — tam saate tamamlama adımlarını tekrar say.",
+    "wrongElapsedHigh": "Biraz uzun oldu — tam saate tamamlama adımlarını tekrar say."
   },
   "ar": {
     "name": "العربية",
@@ -2696,7 +2852,14 @@ const messages = {
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
     "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
-    "prefsTitle": "التفضيلات"
+    "prefsTitle": "التفضيلات",
+    "toggleElapsedBar": "إظهار شريط الوقت المنقضي",
+    "hideElapsedBar": "إخفاء شريط الوقت المنقضي",
+    "wrongReadTry": "قريب جداً — تحقّق من عقرب الساعات وعقرب الدقائق مرة أخرى.",
+    "wrongSetPeriodMsg": "العقارب متطابقة! اضغط على صباحاً/مساءً لتبديل الفترة.",
+    "wrongSetTry": "قريب! طابق العقارب مع الخطوط البرتقالية المتقطعة وحاول مجدداً.",
+    "wrongElapsedLow": "أقل قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة.",
+    "wrongElapsedHigh": "أكثر قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة."
   },
   "hi": {
     "name": "हिन्दी",
@@ -2804,7 +2967,14 @@ const messages = {
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
     "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
-    "prefsTitle": "पसंद"
+    "prefsTitle": "पसंद",
+    "toggleElapsedBar": "बीता समय पट्टी दिखाएँ",
+    "hideElapsedBar": "बीता समय पट्टी छिपाएँ",
+    "wrongReadTry": "थोड़ा चूक गए — घंटे और मिनट की सुई फिर से देखें।",
+    "wrongSetPeriodMsg": "सुइयाँ सही हैं! सुबह/शाम बदलने के लिए AM/PM दबाएँ।",
+    "wrongSetTry": "करीब हैं! नारंगी डैश सुइयों से मिलाएँ और फिर जाँचें।",
+    "wrongElapsedLow": "थोड़ा कम है — पूरे घंटे तक के चरण फिर से गिनें।",
+    "wrongElapsedHigh": "थोड़ा ज़्यादा है — पूरे घंटे तक के चरण फिर से गिनें।"
   },
   "bn": {
     "name": "বাংলা",
@@ -2912,7 +3082,14 @@ const messages = {
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
     "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
-    "prefsTitle": "পছন্দ"
+    "prefsTitle": "পছন্দ",
+    "toggleElapsedBar": "অতিবাহিত সময়ের বার দেখান",
+    "hideElapsedBar": "অতিবাহিত সময়ের বার লুকান",
+    "wrongReadTry": "কাছাকাছি — ঘন্টা ও মিনিটের কাঁটা আবার দেখুন।",
+    "wrongSetPeriodMsg": "কাঁটা মিলেছে! সকাল/বিকাল বদলাতে AM/PM চাপুন।",
+    "wrongSetTry": "কাছাকাছি! কমলা ড্যাশ কাঁটার সাথে মিলিয়ে আবার চেষ্টা করুন।",
+    "wrongElapsedLow": "একটু কম হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।",
+    "wrongElapsedHigh": "একটু বেশি হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -3020,7 +3197,14 @@ const messages = {
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
     "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
-    "prefsTitle": "Preferensi"
+    "prefsTitle": "Preferensi",
+    "toggleElapsedBar": "Tampilkan bilah waktu berlalu",
+    "hideElapsedBar": "Sembunyikan bilah waktu berlalu",
+    "wrongReadTry": "Hampir tepat — periksa lagi jarum jam dan jarum menit.",
+    "wrongSetPeriodMsg": "Jarum sudah pas! Ketuk AM/PM untuk mengganti waktu siang/malam.",
+    "wrongSetTry": "Dekat! Sejajarkan dengan jarum putus-putus oranye lalu cek lagi.",
+    "wrongElapsedLow": "Sedikit terlalu singkat — coba hitung lagi langkah ke jam penuh.",
+    "wrongElapsedHigh": "Sedikit terlalu lama — coba hitung lagi langkah ke jam penuh."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3128,7 +3312,14 @@ const messages = {
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
     "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
-    "prefsTitle": "Tùy chọn"
+    "prefsTitle": "Tùy chọn",
+    "toggleElapsedBar": "Hiện thanh thời gian đã trôi qua",
+    "hideElapsedBar": "Ẩn thanh thời gian đã trôi qua",
+    "wrongReadTry": "Gần đúng rồi — hãy xem lại kim giờ và kim phút nhé.",
+    "wrongSetPeriodMsg": "Vị trí kim đã đúng! Hãy bấm Sáng/Chiều để đổi buổi.",
+    "wrongSetTry": "Gần rồi! Căn trùng kim nét đứt màu cam rồi kiểm tra lại nhé.",
+    "wrongElapsedLow": "Hơi ít một chút — thử đếm lại các bước tròn giờ nhé.",
+    "wrongElapsedHigh": "Hơi nhiều một chút — thử đếm lại các bước tròn giờ nhé."
   },
   "th": {
     "name": "ไทย",
@@ -3236,7 +3427,14 @@ const messages = {
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
     "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
-    "prefsTitle": "การตั้งค่า"
+    "prefsTitle": "การตั้งค่า",
+    "toggleElapsedBar": "แสดงแถบเวลาที่ผ่านไป",
+    "hideElapsedBar": "ซ่อนแถบเวลาที่ผ่านไป",
+    "wrongReadTry": "ใกล้แล้ว — ลองดูเข็มสั้นและเข็มยาวอีกครั้งนะ",
+    "wrongSetPeriodMsg": "ตำแหน่งเข็มตรงแล้ว! แตะ AM/PM เพื่อสลับช่วงเวลา",
+    "wrongSetTry": "ใกล้เคียง! ลองหมุนให้ตรงเข็มประสีส้มแล้วตรวจอีกครั้ง",
+    "wrongElapsedLow": "น้อยไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง",
+    "wrongElapsedHigh": "มากไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง"
   }
 };
 
@@ -3589,7 +3787,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   const TL_RIGHT = 338;
   const TL_WIDTH = TL_RIGHT - TL_LEFT;
 
-  const versionLabel = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' · Beta';
+  const versionLabel = (typeof RELEASE === 'string' ? RELEASE : 'v002') + ' · Beta';
   el('version').textContent = versionLabel;
 
   // Global error escape hatch
@@ -3618,6 +3816,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         use24h: Boolean(parsed.use24h),
         showFiveTicks: parsed.showFiveTicks !== false,
         soundOn: parsed.soundOn !== false,
+        showDialElapsed: Boolean(parsed.showDialElapsed),
         level: E.LEVELS.includes(Number(parsed.level)) ? Number(parsed.level) : 2
       };
     } catch {
@@ -3632,6 +3831,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         use24h: state.use24h,
         showFiveTicks: state.showFiveTicks,
         soundOn: state.soundOn,
+        showDialElapsed: state.showDialElapsed,
         level: state.level
       }));
     } catch {}
@@ -3663,11 +3863,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     use24h: saved ? saved.use24h : false,
     showFiveTicks: saved ? saved.showFiveTicks : true,
     soundOn: saved ? saved.soundOn : true,
+    showDialElapsed: saved ? saved.showDialElapsed : false,
     level: saved ? saved.level : 2,
     streak: 0,
     quiz: null,          // { mode, target, start, end }
     quizChecked: false,
     quizCorrect: false,
+    quizTriedWrong: false,
     showHintHands: false,
     isChallenge: false,
     dragging: null,      // 'minute' | 'hour' | 'start' | 'end'
@@ -3784,8 +3986,16 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const toast = el('toast');
     toast.textContent = msg;
     toast.hidden = false;
+    if (typeof toast.showPopover === 'function') {
+      try { toast.showPopover(); } catch {}
+    }
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => { toast.hidden = true; }, 1800);
+    state.toastTimer = setTimeout(() => {
+      if (typeof toast.hidePopover === 'function') {
+        try { toast.hidePopover(); } catch {}
+      }
+      toast.hidden = true;
+    }, 1800);
   }
 
   // Build static clock face layers once
@@ -3874,7 +4084,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   function renderElapsedArc() {
     const layer = el('elapsedLayer');
     layer.replaceChildren();
-    if (state.mode !== 'dial' && state.mode !== 'elapsed') return;
+    if (state.mode !== 'elapsed' && !(state.mode === 'dial' && state.showDialElapsed)) return;
 
     const info = E.elapsedInfo(state.start, state.end);
     const sHand = E.handAngles(info.start);
@@ -3987,8 +4197,23 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const parts = E.splitTime(state.time);
     el('digitalTime').textContent = E.formatClock(state.time, state.use24h);
     el('periodLabel').textContent = state.use24h ? '24h' : (parts.isPM ? t.pm : t.am);
-    el('ampmToggle').textContent = parts.isPM ? t.pm : t.am;
-    el('ampmToggle').hidden = state.use24h || state.mode === 'read' || state.mode === 'set';
+    const isSet24 = state.mode === 'set' && state.use24h;
+    el('ampmToggle').textContent = isSet24
+      ? (parts.isPM ? `${t.pm} (12–23)` : `${t.am} (00–11)`)
+      : (parts.isPM ? t.pm : t.am);
+    el('ampmToggle').setAttribute('aria-pressed', String(isSet24));
+    el('ampmToggle').hidden = state.mode === 'read' || (state.use24h && state.mode !== 'set') || (state.mode === 'set' && !state.use24h);
+  }
+
+  function syncReadHourBounds() {
+    const inp = el('ansHour');
+    inp.max = state.use24h ? '23' : '12';
+    inp.min = state.use24h ? '0' : '1';
+    const cur = parseInt(inp.value, 10);
+    if (!Number.isNaN(cur)) {
+      if (!state.use24h && cur === 0) inp.value = '12';
+      else if (!state.use24h && cur > 12) inp.value = String(cur - 12);
+    }
   }
 
   function renderVisibilityAndModes() {
@@ -3997,6 +4222,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const isRead = state.mode === 'read';
     const isSet = state.mode === 'set';
     const isElapsed = state.mode === 'elapsed';
+    const isElapsedLocked = isElapsed && state.isChallenge;
 
     for (const btn of document.querySelectorAll('.mode-btn')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
@@ -4005,40 +4231,59 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       btn.setAttribute('aria-pressed', String(Number(btn.dataset.level) === state.level));
     }
 
+    el('clockSvg').classList.toggle('locked', isRead);
+    document.querySelector('.control-stage').classList.toggle('mode-elapsed', isElapsed);
+    el('startHandle').classList.toggle('locked', isElapsedLocked);
+    el('endHandle').classList.toggle('locked', isElapsedLocked);
+    el('startHandle').setAttribute('aria-disabled', String(isElapsedLocked));
+    el('endHandle').setAttribute('aria-disabled', String(isElapsedLocked));
+
     el('fiveMinLayer').style.display = state.showFiveTicks ? '' : 'none';
     el('hours24Layer').style.display = state.use24h ? '' : 'none';
     el('toggleFive').setAttribute('aria-pressed', String(state.showFiveTicks));
     el('toggle24h').setAttribute('aria-pressed', String(state.use24h));
     el('toggle24h').textContent = state.use24h ? t.toggle24h : t.toggle12h;
-    el('prefFive').checked = state.showFiveTicks;
-    el('pref24h').checked = state.use24h;
     el('prefSound').checked = state.soundOn;
 
-    // Hide digital readout during Read / Set challenges so kids truly read/turn the hands.
-    el('readoutPanel').hidden = isRead || isSet;
+    // Show digital readout only in Dial mode; hide during Read / Set / Elapsed challenges.
+    el('readoutPanel').hidden = !isDial;
     el('quizPanel').hidden = isDial;
-    el('elapsedPanel').hidden = isRead || isSet;
+    el('toggleDialElapsed').hidden = !isDial;
+    el('toggleDialElapsed').setAttribute('aria-expanded', String(state.showDialElapsed));
+    el('toggleDialElapsedText').textContent = state.showDialElapsed ? t.hideElapsedBar : t.toggleElapsedBar;
+    el('elapsedPanel').hidden = isRead || isSet || (isDial && !state.showDialElapsed);
     el('elapsedSetRow').hidden = !isDial;
-    el('elapsedReadoutBox').hidden = isElapsed && !state.quizChecked;
-    el('bridgeWrap').hidden = isElapsed && !state.quizChecked;
+    el('elapsedReadoutBox').hidden = isElapsed && !state.quizCorrect;
+    el('bridgeWrap').hidden = isElapsed && !state.quizCorrect;
     el('challengeBanner').hidden = !state.isChallenge;
 
+    const periodCue = el('readPeriodCue');
     if (!isDial && state.quiz) {
       el('streakCount').textContent = String(state.streak);
       el('readAnswerRow').hidden = !isRead;
       el('elapsedAnswerRow').hidden = !isElapsed;
       el('quizTargetWrap').hidden = !isSet;
-      if (isRead) el('quizPrompt').textContent = t.readPrompt;
-      else if (isSet) {
+      if (isRead) {
+        el('quizPrompt').textContent = t.readPrompt;
+        const tp = E.splitTime(state.quiz.target);
+        periodCue.hidden = !state.use24h;
+        periodCue.textContent = tp.isPM ? `${t.pm} (12–23)` : `${t.am} (00–11)`;
+      } else if (isSet) {
+        periodCue.hidden = true;
         el('quizPrompt').textContent = t.setPrompt;
         const tp = E.splitTime(state.quiz.target);
-        el('quizTargetPeriod').textContent = state.use24h ? '24h' : (tp.isPM ? t.pm : t.am);
+        el('quizTargetPeriod').textContent = state.use24h
+          ? `24h · ${tp.isPM ? t.pm : t.am}`
+          : (tp.isPM ? t.pm : t.am);
         el('quizTargetText').textContent = E.formatClock(state.quiz.target, state.use24h);
       } else if (isElapsed) {
+        periodCue.hidden = true;
         el('quizPrompt').textContent = t.elapsedPrompt;
       }
-      el('checkBtn').hidden = state.quizChecked && state.quizCorrect;
-      el('nextBtn').hidden = !(state.quizChecked && state.quizCorrect);
+      el('checkBtn').hidden = state.quizCorrect;
+      el('nextBtn').hidden = !state.quizChecked;
+    } else {
+      periodCue.hidden = true;
     }
   }
 
@@ -4122,6 +4367,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     state.mode = mode;
     state.quizChecked = false;
     state.quizCorrect = false;
+    state.quizTriedWrong = false;
     state.showHintHands = false;
     setFeedback('', '');
     if (preset) {
@@ -4135,8 +4381,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       state.lastTickInt = state.time;
       el('ansHour').value = state.use24h ? '12' : '12';
       el('ansMin').value = '0';
-      el('ansHour').max = state.use24h ? '23' : '12';
-      el('ansHour').min = state.use24h ? '0' : '1';
+      syncReadHourBounds();
     } else if (mode === 'set') {
       // Place hands away from the target so the learner drags to solve.
       const offset = (state.quiz.target % 720) === 0 ? 150 : 0;
@@ -4168,27 +4413,33 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         ok = E.checkTimeAnswer(candidate, state.quiz.target, state.use24h);
       }
       if (ok) {
-        state.streak += 1;
+        if (!state.quizTriedWrong) state.streak += 1;
         setFeedback(t.correctMsg, 'ok');
         playTick('correct');
       } else {
         state.streak = 0;
-        const formatted = E.formatClock(state.quiz.target, state.use24h);
-        setFeedback(formatTemplate(t.wrongReadMsg, { t: formatted }), 'err');
+        state.quizTriedWrong = true;
+        setFeedback(t.wrongReadTry, 'err');
         playTick('wrong');
       }
     } else if (state.mode === 'set') {
       ok = E.checkTimeAnswer(state.time, state.quiz.target, state.use24h);
       if (ok) {
-        state.streak += 1;
+        if (!state.quizTriedWrong) state.streak += 1;
         state.showHintHands = false;
         setFeedback(t.correctMsg, 'ok');
         playTick('correct');
       } else {
         state.streak = 0;
-        state.showHintHands = true;
-        const formatted = E.formatClock(state.quiz.target, state.use24h);
-        setFeedback(formatTemplate(t.wrongSetMsg, { t: formatted }), 'err');
+        state.quizTriedWrong = true;
+        const sameDialPos = (E.normDay(state.time) % E.MINUTES_PER_HALF_DAY) === (E.normDay(state.quiz.target) % E.MINUTES_PER_HALF_DAY);
+        if (state.use24h && sameDialPos) {
+          state.showHintHands = false;
+          setFeedback(t.wrongSetPeriodMsg, 'err');
+        } else {
+          state.showHintHands = true;
+          setFeedback(t.wrongSetTry, 'err');
+        }
         playTick('wrong');
       }
     } else if (state.mode === 'elapsed') {
@@ -4197,13 +4448,14 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       const targetDur = E.elapsedInfo(state.quiz.start, state.quiz.end).totalMinutes;
       ok = E.checkElapsedAnswer(dh, dm, targetDur);
       if (ok) {
-        state.streak += 1;
+        if (!state.quizTriedWrong) state.streak += 1;
         setFeedback(t.correctMsg, 'ok');
         playTick('correct');
       } else {
         state.streak = 0;
-        const info = E.elapsedInfo(state.quiz.start, state.quiz.end);
-        setFeedback(formatTemplate(t.wrongElapsedMsg, { h: info.hours, m: info.minutes, total: info.totalMinutes }), 'err');
+        state.quizTriedWrong = true;
+        const entered = (Number.isFinite(dh) ? dh : 0) * 60 + (Number.isFinite(dm) ? dm : 0);
+        setFeedback(entered < targetDur ? t.wrongElapsedLow : t.wrongElapsedHigh, 'err');
         playTick('wrong');
       }
     }
@@ -4284,6 +4536,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   }
 
   clockSvg.addEventListener('pointerdown', e => {
+    if (state.mode === 'read') return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     stopAnimation();
     ensureAudio();
@@ -4333,6 +4586,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   // Keyboard support on clock face
   clockSvg.addEventListener('keydown', e => {
+    if (state.mode === 'read') return;
     let delta = 0;
     if (e.key === 'ArrowRight') delta = e.shiftKey ? 5 : 1;
     else if (e.key === 'ArrowLeft') delta = e.shiftKey ? -5 : -1;
@@ -4357,6 +4611,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   for (const [id, kind] of [['startHandle', 'start'], ['endHandle', 'end']]) {
     const handle = el(id);
     handle.addEventListener('pointerdown', e => {
+      if (state.mode === 'elapsed' && state.isChallenge) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.stopPropagation();
       stopAnimation();
@@ -4365,6 +4620,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       try { timelineSvg.setPointerCapture(e.pointerId); } catch {}
     });
     handle.addEventListener('keydown', e => {
+      if (state.mode === 'elapsed' && state.isChallenge) return;
       const step = e.shiftKey ? 5 : 15;
       let d = 0;
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') d = step;
@@ -4437,12 +4693,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   el('toggle24h').onclick = () => {
     state.use24h = !state.use24h;
     savePrefs();
-    if (state.mode === 'read') {
-      el('ansHour').max = state.use24h ? '23' : '12';
-      el('ansHour').min = state.use24h ? '0' : '1';
-      if (!state.use24h && Number(el('ansHour').value) === 0) el('ansHour').value = '12';
-      if (!state.use24h && Number(el('ansHour').value) > 12) el('ansHour').value = String(Number(el('ansHour').value) - 12);
-    }
+    if (state.mode === 'read') syncReadHourBounds();
+    renderAll();
+  };
+  el('toggleDialElapsed').onclick = () => {
+    state.showDialElapsed = !state.showDialElapsed;
+    savePrefs();
     renderAll();
   };
   el('ampmToggle').onclick = () => {
@@ -4464,14 +4720,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   el('playElapsedBtn').onclick = playElapsedAnimation;
 
   // Answer steppers
-  function bindStepper(minusId, plusId, inputId, minFn, maxFn, wrap) {
+  function bindStepper(minusId, plusId, inputId, minFn, maxFn, wrap, stepFn) {
     const inp = el(inputId);
-    const apply = delta => {
+    const apply = dir => {
       const lo = minFn();
       const hi = maxFn();
+      const step = stepFn ? stepFn() : 1;
       let v = parseInt(inp.value, 10);
       if (Number.isNaN(v)) v = lo;
-      v += delta;
+      v += dir * step;
       if (wrap) {
         const span = hi - lo + 1;
         v = lo + (((v - lo) % span) + span) % span;
@@ -4482,11 +4739,18 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     };
     el(minusId).onclick = () => apply(-1);
     el(plusId).onclick = () => apply(1);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!el('checkBtn').hidden) checkQuizAnswer();
+        else if (!el('nextBtn').hidden) startQuiz(state.mode);
+      }
+    });
   }
   bindStepper('ansHourMinus', 'ansHourPlus', 'ansHour', () => (state.use24h ? 0 : 1), () => (state.use24h ? 23 : 12), true);
-  bindStepper('ansMinMinus', 'ansMinPlus', 'ansMin', () => 0, () => 59, true);
+  bindStepper('ansMinMinus', 'ansMinPlus', 'ansMin', () => 0, () => 59, true, () => E.stepForLevel(state.level));
   bindStepper('durHourMinus', 'durHourPlus', 'durHour', () => 0, () => 23, false);
-  bindStepper('durMinMinus', 'durMinPlus', 'durMin', () => 0, () => 59, true);
+  bindStepper('durMinMinus', 'durMinPlus', 'durMin', () => 0, () => 59, true, () => (state.level === 1 ? 30 : state.level === 2 ? 5 : 1));
 
   el('checkBtn').onclick = checkQuizAnswer;
   el('nextBtn').onclick = () => startQuiz(state.mode);
@@ -4541,8 +4805,6 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   const dialog = document.querySelector('dialog');
   el('help').onclick = () => dialog.showModal();
   el('prefSound').onchange = e => { state.soundOn = e.target.checked; savePrefs(); };
-  el('prefFive').onchange = e => { state.showFiveTicks = e.target.checked; savePrefs(); renderVisibilityAndModes(); };
-  el('pref24h').onchange = e => { state.use24h = e.target.checked; savePrefs(); renderAll(); };
 
   // Global '?' keyboard shortcut to open Help when not typing in an input.
   document.addEventListener('keydown', e => {
@@ -4595,6 +4857,9 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     } else {
       state.mode = 'dial';
       state.quiz = null;
+      if (parsed.start !== undefined && parsed.end !== undefined) {
+        state.showDialElapsed = true;
+      }
       renderAll();
     }
     return true;

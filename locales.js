@@ -107,7 +107,14 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "prefsTitle": "Preferences"
+    "prefsTitle": "Preferences",
+    "toggleElapsedBar": "Show elapsed time bar",
+    "hideElapsedBar": "Hide elapsed time bar",
+    "wrongReadTry": "Not quite — check the hour and minute hands again.",
+    "wrongSetPeriodMsg": "Hands match! Tap AM/PM to switch the time of day.",
+    "wrongSetTry": "Close! Match the dashed orange hands and try again.",
+    "wrongElapsedLow": "A bit too short — try counting the bridge steps again.",
+    "wrongElapsedHigh": "A bit too long — try counting the bridge steps again."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -215,7 +222,14 @@ const messages = {
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
     "updateFailed": "更新失敗，請確認連線後再試。",
-    "prefsTitle": "偏好設定"
+    "prefsTitle": "偏好設定",
+    "toggleElapsedBar": "顯示經過時間軸",
+    "hideElapsedBar": "收合經過時間軸",
+    "wrongReadTry": "差一點！再仔細看看短針和長針喔。",
+    "wrongSetPeriodMsg": "指針位置對了！請按上午／下午切換時段。",
+    "wrongSetTry": "差一點！試著對齊橘色虛線指針再檢查一次。",
+    "wrongElapsedLow": "算得少了一點，再數看看湊整步驟喔。",
+    "wrongElapsedHigh": "算得多了一點，再數看看湊整步驟喔。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -323,7 +337,14 @@ const messages = {
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
     "updateFailed": "更新失败，请检查网络后重试。",
-    "prefsTitle": "偏好设置"
+    "prefsTitle": "偏好设置",
+    "toggleElapsedBar": "显示经过时间轴",
+    "hideElapsedBar": "收起经过时间轴",
+    "wrongReadTry": "差一点！再仔细看看时针和分针吧。",
+    "wrongSetPeriodMsg": "指针位置对了！请按上午／下午切换时段。",
+    "wrongSetTry": "差一点！试着对齐橙色虚线指针再检查一次。",
+    "wrongElapsedLow": "算得少了一点，再数数凑整步骤吧。",
+    "wrongElapsedHigh": "算得多了一点，再数数凑整步骤吧。"
   },
   "ja": {
     "name": "日本語",
@@ -431,7 +452,14 @@ const messages = {
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
     "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
-    "prefsTitle": "設定"
+    "prefsTitle": "設定",
+    "toggleElapsedBar": "経過時間バーを表示",
+    "hideElapsedBar": "経過時間バーを閉じる",
+    "wrongReadTry": "おしい！短い針と長い針をもう一度よく見てみよう。",
+    "wrongSetPeriodMsg": "針の位置は正解！午前／午後を切り替えてみてね。",
+    "wrongSetTry": "おしい！オレンジ色の点線の針に合わせてみよう。",
+    "wrongElapsedLow": "少し短いよ。区切りの時刻まで順番に数えてみよう。",
+    "wrongElapsedHigh": "少し長いよ。区切りの時刻まで順番に数えてみよう。"
   },
   "ko": {
     "name": "한국어",
@@ -539,7 +567,14 @@ const messages = {
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
     "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
-    "prefsTitle": "설정"
+    "prefsTitle": "설정",
+    "toggleElapsedBar": "경과 시간 막대 보기",
+    "hideElapsedBar": "경과 시간 막대 접기",
+    "wrongReadTry": "아쉬워요! 시침과 분침을 다시 확인해 보세요.",
+    "wrongSetPeriodMsg": "바늘 위치가 맞아요! 오전/오후를 전환해 보세요.",
+    "wrongSetTry": "조금만 더! 주황색 점선 바늘에 맞춰 다시 확인해 보세요.",
+    "wrongElapsedLow": "조금 짧게 계산했어요. 정각 기준으로 다시 세어 보세요.",
+    "wrongElapsedHigh": "조금 길게 계산했어요. 정각 기준으로 다시 세어 보세요."
   },
   "es": {
     "name": "Español",
@@ -647,7 +682,14 @@ const messages = {
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
     "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
-    "prefsTitle": "Preferencias"
+    "prefsTitle": "Preferencias",
+    "toggleElapsedBar": "Mostrar barra de tiempo transcurrido",
+    "hideElapsedBar": "Ocultar barra de tiempo transcurrido",
+    "wrongReadTry": "Casi — revisa de nuevo las agujas de la hora y los minutos.",
+    "wrongSetPeriodMsg": "¡Las agujas coinciden! Toca AM/PM para cambiar el período.",
+    "wrongSetTry": "¡Cerca! Alinea las agujas con las líneas naranjas y vuelve a intentar.",
+    "wrongElapsedLow": "Un poco corto — vuelve a contar los pasos hasta la hora en punto.",
+    "wrongElapsedHigh": "Un poco largo — vuelve a contar los pasos hasta la hora en punto."
   },
   "pt": {
     "name": "Português",
@@ -755,7 +797,14 @@ const messages = {
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
     "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
-    "prefsTitle": "Preferências"
+    "prefsTitle": "Preferências",
+    "toggleElapsedBar": "Mostrar barra de tempo decorrido",
+    "hideElapsedBar": "Ocultar barra de tempo decorrido",
+    "wrongReadTry": "Quase lá — observe os ponteiros das horas e dos minutos novamente.",
+    "wrongSetPeriodMsg": "Os ponteiros estão certos! Toque em AM/PM para alternar o período.",
+    "wrongSetTry": "Perto! Alinhe com os ponteiros laranja tracejados e tente de novo.",
+    "wrongElapsedLow": "Um pouco curto — tente contar os passos até a hora cheia novamente.",
+    "wrongElapsedHigh": "Um pouco longo — tente contar os passos até a hora cheia novamente."
   },
   "fr": {
     "name": "Français",
@@ -863,7 +912,14 @@ const messages = {
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
     "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
-    "prefsTitle": "Préférences"
+    "prefsTitle": "Préférences",
+    "toggleElapsedBar": "Afficher la barre de temps écoulé",
+    "hideElapsedBar": "Masquer la barre de temps écoulé",
+    "wrongReadTry": "Presque — regarde encore l’aiguille des heures et celle des minutes.",
+    "wrongSetPeriodMsg": "Les aiguilles sont justes ! Appuie sur AM/PM pour changer de période.",
+    "wrongSetTry": "Presque ! Aligne les aiguilles sur les pointillés orange et réessaie.",
+    "wrongElapsedLow": "Un peu trop court — recompte les étapes vers l’heure pile.",
+    "wrongElapsedHigh": "Un peu trop long — recompte les étapes vers l’heure pile."
   },
   "de": {
     "name": "Deutsch",
@@ -971,7 +1027,14 @@ const messages = {
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
     "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
-    "prefsTitle": "Einstellungen"
+    "prefsTitle": "Einstellungen",
+    "toggleElapsedBar": "Zeitspannen-Leiste anzeigen",
+    "hideElapsedBar": "Zeitspannen-Leiste ausblenden",
+    "wrongReadTry": "Knapp daneben — schau dir Stunden- und Minutenzeiger noch einmal an.",
+    "wrongSetPeriodMsg": "Die Zeiger stimmen! Tippe auf AM/PM, um die Tageszeit zu wechseln.",
+    "wrongSetTry": "Fast! Richte die Zeiger an den gestrichelten Linien aus und prüfe erneut.",
+    "wrongElapsedLow": "Etwas zu kurz — zähle die Schritte bis zur vollen Stunde noch einmal.",
+    "wrongElapsedHigh": "Etwas zu lang — zähle die Schritte bis zur vollen Stunde noch einmal."
   },
   "it": {
     "name": "Italiano",
@@ -1079,7 +1142,14 @@ const messages = {
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
     "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
-    "prefsTitle": "Preferenze"
+    "prefsTitle": "Preferenze",
+    "toggleElapsedBar": "Mostra barra del tempo trascorso",
+    "hideElapsedBar": "Nascondi barra del tempo trascorso",
+    "wrongReadTry": "Quasi — controlla di nuovo la lancetta delle ore e dei minuti.",
+    "wrongSetPeriodMsg": "Le lancette coincidono! Tocca AM/PM per cambiare fascia oraria.",
+    "wrongSetTry": "Vicino! Allinea le lancette con quelle tratteggiate arancioni e riprova.",
+    "wrongElapsedLow": "Un po’ troppo poco — riconta i passaggi fino all’ora intera.",
+    "wrongElapsedHigh": "Un po’ troppo — riconta i passaggi fino all’ora intera."
   },
   "ru": {
     "name": "Русский",
@@ -1187,7 +1257,14 @@ const messages = {
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
     "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
-    "prefsTitle": "Настройки"
+    "prefsTitle": "Настройки",
+    "toggleElapsedBar": "Показать шкалу прошедшего времени",
+    "hideElapsedBar": "Скрыть шкалу прошедшего времени",
+    "wrongReadTry": "Почти — посмотри ещё раз на часовую и минутную стрелки.",
+    "wrongSetPeriodMsg": "Стрелки на месте! Нажми AM/PM, чтобы сменить половину суток.",
+    "wrongSetTry": "Близко! Совмести стрелки с оранжевым пунктиром и проверь снова.",
+    "wrongElapsedLow": "Немного маловато — пересчитай шаги до целого часа.",
+    "wrongElapsedHigh": "Немного многовато — пересчитай шаги до целого часа."
   },
   "tr": {
     "name": "Türkçe",
@@ -1295,7 +1372,14 @@ const messages = {
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
     "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
-    "prefsTitle": "Tercihler"
+    "prefsTitle": "Tercihler",
+    "toggleElapsedBar": "Geçen süre çubuğunu göster",
+    "hideElapsedBar": "Geçen süre çubuğunu gizle",
+    "wrongReadTry": "Az kaldı — akrep ve yelkovanı tekrar kontrol et.",
+    "wrongSetPeriodMsg": "İbreler doğru! Günün dilimini değiştirmek için AM/PM düğmesine dokun.",
+    "wrongSetTry": "Çok yakın! Turuncu kesikli ibrelerle hizalayıp tekrar dene.",
+    "wrongElapsedLow": "Biraz kısa oldu — tam saate tamamlama adımlarını tekrar say.",
+    "wrongElapsedHigh": "Biraz uzun oldu — tam saate tamamlama adımlarını tekrar say."
   },
   "ar": {
     "name": "العربية",
@@ -1403,7 +1487,14 @@ const messages = {
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
     "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
-    "prefsTitle": "التفضيلات"
+    "prefsTitle": "التفضيلات",
+    "toggleElapsedBar": "إظهار شريط الوقت المنقضي",
+    "hideElapsedBar": "إخفاء شريط الوقت المنقضي",
+    "wrongReadTry": "قريب جداً — تحقّق من عقرب الساعات وعقرب الدقائق مرة أخرى.",
+    "wrongSetPeriodMsg": "العقارب متطابقة! اضغط على صباحاً/مساءً لتبديل الفترة.",
+    "wrongSetTry": "قريب! طابق العقارب مع الخطوط البرتقالية المتقطعة وحاول مجدداً.",
+    "wrongElapsedLow": "أقل قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة.",
+    "wrongElapsedHigh": "أكثر قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة."
   },
   "hi": {
     "name": "हिन्दी",
@@ -1511,7 +1602,14 @@ const messages = {
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
     "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
-    "prefsTitle": "पसंद"
+    "prefsTitle": "पसंद",
+    "toggleElapsedBar": "बीता समय पट्टी दिखाएँ",
+    "hideElapsedBar": "बीता समय पट्टी छिपाएँ",
+    "wrongReadTry": "थोड़ा चूक गए — घंटे और मिनट की सुई फिर से देखें।",
+    "wrongSetPeriodMsg": "सुइयाँ सही हैं! सुबह/शाम बदलने के लिए AM/PM दबाएँ।",
+    "wrongSetTry": "करीब हैं! नारंगी डैश सुइयों से मिलाएँ और फिर जाँचें।",
+    "wrongElapsedLow": "थोड़ा कम है — पूरे घंटे तक के चरण फिर से गिनें।",
+    "wrongElapsedHigh": "थोड़ा ज़्यादा है — पूरे घंटे तक के चरण फिर से गिनें।"
   },
   "bn": {
     "name": "বাংলা",
@@ -1619,7 +1717,14 @@ const messages = {
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
     "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
-    "prefsTitle": "পছন্দ"
+    "prefsTitle": "পছন্দ",
+    "toggleElapsedBar": "অতিবাহিত সময়ের বার দেখান",
+    "hideElapsedBar": "অতিবাহিত সময়ের বার লুকান",
+    "wrongReadTry": "কাছাকাছি — ঘন্টা ও মিনিটের কাঁটা আবার দেখুন।",
+    "wrongSetPeriodMsg": "কাঁটা মিলেছে! সকাল/বিকাল বদলাতে AM/PM চাপুন।",
+    "wrongSetTry": "কাছাকাছি! কমলা ড্যাশ কাঁটার সাথে মিলিয়ে আবার চেষ্টা করুন।",
+    "wrongElapsedLow": "একটু কম হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।",
+    "wrongElapsedHigh": "একটু বেশি হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1727,7 +1832,14 @@ const messages = {
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
     "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
-    "prefsTitle": "Preferensi"
+    "prefsTitle": "Preferensi",
+    "toggleElapsedBar": "Tampilkan bilah waktu berlalu",
+    "hideElapsedBar": "Sembunyikan bilah waktu berlalu",
+    "wrongReadTry": "Hampir tepat — periksa lagi jarum jam dan jarum menit.",
+    "wrongSetPeriodMsg": "Jarum sudah pas! Ketuk AM/PM untuk mengganti waktu siang/malam.",
+    "wrongSetTry": "Dekat! Sejajarkan dengan jarum putus-putus oranye lalu cek lagi.",
+    "wrongElapsedLow": "Sedikit terlalu singkat — coba hitung lagi langkah ke jam penuh.",
+    "wrongElapsedHigh": "Sedikit terlalu lama — coba hitung lagi langkah ke jam penuh."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1835,7 +1947,14 @@ const messages = {
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
     "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
-    "prefsTitle": "Tùy chọn"
+    "prefsTitle": "Tùy chọn",
+    "toggleElapsedBar": "Hiện thanh thời gian đã trôi qua",
+    "hideElapsedBar": "Ẩn thanh thời gian đã trôi qua",
+    "wrongReadTry": "Gần đúng rồi — hãy xem lại kim giờ và kim phút nhé.",
+    "wrongSetPeriodMsg": "Vị trí kim đã đúng! Hãy bấm Sáng/Chiều để đổi buổi.",
+    "wrongSetTry": "Gần rồi! Căn trùng kim nét đứt màu cam rồi kiểm tra lại nhé.",
+    "wrongElapsedLow": "Hơi ít một chút — thử đếm lại các bước tròn giờ nhé.",
+    "wrongElapsedHigh": "Hơi nhiều một chút — thử đếm lại các bước tròn giờ nhé."
   },
   "th": {
     "name": "ไทย",
@@ -1943,7 +2062,14 @@ const messages = {
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
     "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
-    "prefsTitle": "การตั้งค่า"
+    "prefsTitle": "การตั้งค่า",
+    "toggleElapsedBar": "แสดงแถบเวลาที่ผ่านไป",
+    "hideElapsedBar": "ซ่อนแถบเวลาที่ผ่านไป",
+    "wrongReadTry": "ใกล้แล้ว — ลองดูเข็มสั้นและเข็มยาวอีกครั้งนะ",
+    "wrongSetPeriodMsg": "ตำแหน่งเข็มตรงแล้ว! แตะ AM/PM เพื่อสลับช่วงเวลา",
+    "wrongSetTry": "ใกล้เคียง! ลองหมุนให้ตรงเข็มประสีส้มแล้วตรวจอีกครั้ง",
+    "wrongElapsedLow": "น้อยไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง",
+    "wrongElapsedHigh": "มากไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง"
   }
 };
 
