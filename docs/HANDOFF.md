@@ -73,3 +73,5 @@ node tools/catalog.mjs --refresh
   - 截圖人工檢視後已修正 4 項幾何細節（5 分鐘刻度外移零重疊、分針握環錯開 `12`、經過扇形弧內縮不蓋刻度、時間軸起訖滑塊上下錯落防重疊），並重跑全部驗證通過
 - 待實機驗證項目：iPhone / iPad Safari 單指拖曳分針與安全區頂部留白、實體手機靜音開關下之 WebAudio 表現、主畫面獨立安裝模式之手動更新切換。
 - 已知限制：`v001 · Beta` 本機已完全就緒，僅待 GitHub `createRepository` 冷卻解除後執行上述一鍵續發指令完成遠端建倉與公開目錄登記。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
