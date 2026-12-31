@@ -1,0 +1,4896 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Time Dial — an interactive gear-coupled analog clock and 60-base elapsed time bar for learning to tell time offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Time Dial">
+  <meta property="og:description" content="Gear-coupled analog clock and 60-base elapsed time bar with Read, Set, and Elapsed quiz modes. Works offline.">
+  <title>Time Dial</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f1ea;
+  --surface: #fffdf8;
+  --surface-alt: #ece8de;
+  --ink: #242926;
+  --muted: #5a635d;
+  --accent: #2d5a4c;
+  --accent-soft: #e2ece8;
+  --arc-fill: rgba(209, 114, 52, 0.23);
+  --arc-stroke: #c45e24;
+  --arc-soft: #f8ebe2;
+  --brass: #b87b33;
+  --line: #dcd8cd;
+  --danger: #a63a30;
+  --danger-bg: #f8eae8;
+  --ok: #266041;
+  --ok-bg: #e5f1ea;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 4.5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; }
+body {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg);
+}
+
+main {
+  width: min(100%, 66rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button, select, #offline {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  padding: 6px 12px;
+}
+
+button:active { filter: brightness(0.94); }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand-block strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.meta-line {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.byline {
+  opacity: 0.85;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 10.5rem;
+  white-space: nowrap;
+  padding-inline: 8px;
+  font-size: 0.92rem;
+  background: var(--surface);
+}
+#help {
+  width: 44px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  border-radius: 999px;
+}
+
+/* Mode bar */
+.mode-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.mode-btn {
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  padding: 6px 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-height: 44px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.mode-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(36, 41, 38, 0.08);
+}
+
+/* Shared challenge banner */
+.challenge-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--arc-soft);
+  border: 1px solid rgba(196, 94, 36, 0.3);
+  color: #7c3812;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.challenge-banner[hidden] { display: none; }
+.challenge-banner button {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  background: var(--surface);
+  border-color: rgba(196, 94, 36, 0.35);
+}
+
+/* Workspace layout: stacked mobile, 2-column desktop & wide landscape */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 860px) {
+  .workspace {
+    grid-template-columns: minmax(340px, 1.04fr) minmax(320px, 1fr);
+    gap: 22px;
+    align-items: center;
+  }
+}
+@media (max-height: 500px) and (min-width: 640px) {
+  .workspace {
+    grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.1fr);
+    gap: 14px;
+    align-items: start;
+  }
+}
+
+/* Clock Stage */
+.dial-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.clock-wrap {
+  width: min(100%, 440px);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-height: 500px) and (min-width: 640px) {
+  .clock-wrap { width: min(100%, 290px); }
+}
+.clock-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  border-radius: 50%;
+}
+.clock-svg.dragging { cursor: grabbing; }
+.clock-svg.locked {
+  cursor: default;
+  touch-action: pan-y;
+}
+.clock-svg.locked .hand-hit,
+.clock-svg.locked .hand-knob-hit {
+  cursor: default;
+}
+
+.bezel {
+  fill: var(--surface-alt);
+  stroke: #cfc9ba;
+  stroke-width: 2;
+}
+.face {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.tick-minor { stroke: #b8b3a6; stroke-width: 1.4; stroke-linecap: round; }
+.tick-major { stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; }
+.num-hour {
+  fill: var(--ink);
+  font-size: 21px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.num-24h {
+  fill: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.num-5m {
+  fill: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.elapsed-sector {
+  fill: var(--arc-fill);
+}
+.elapsed-sector-base {
+  fill: rgba(209, 114, 52, 0.11);
+}
+.elapsed-edge {
+  stroke: var(--arc-stroke);
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+}
+.elapsed-marker-start {
+  fill: var(--surface);
+  stroke: var(--arc-stroke);
+  stroke-width: 2.5;
+}
+.elapsed-marker-end {
+  fill: var(--arc-stroke);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.hand-hour {
+  stroke: var(--ink);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+.hand-minute {
+  stroke: var(--accent);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+.hand-knob {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+.hand-hit {
+  stroke: transparent;
+  stroke-width: 36;
+  stroke-linecap: round;
+  cursor: grab;
+}
+.hand-knob-hit {
+  fill: transparent;
+  cursor: grab;
+}
+.pin-outer {
+  fill: var(--brass);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.pin-inner {
+  fill: var(--surface);
+}
+.hint-hand-hour {
+  stroke: var(--arc-stroke);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 8 7;
+  opacity: 0.72;
+}
+.hint-hand-minute {
+  stroke: var(--arc-stroke);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 7 6;
+  opacity: 0.8;
+}
+
+.dial-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  flex-shrink: 0;
+}
+.chip-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.chip-btn[aria-pressed="true"] .chip-dot {
+  background: var(--accent);
+}
+.ampm-btn {
+  color: var(--ink);
+  min-width: 58px;
+  font-variant-numeric: tabular-nums;
+}
+.share-btn {
+  color: var(--ink);
+}
+.share-btn[hidden], .ampm-btn[hidden] { display: none; }
+
+.share-fallback {
+  width: min(100%, 420px);
+}
+.share-fallback[hidden] { display: none; }
+.share-fallback input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+
+/* Right Control Column */
+.control-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.control-stage.mode-elapsed #elapsedPanel { order: 1; }
+.control-stage.mode-elapsed #quizPanel { order: 2; }
+
+.elapsed-toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.elapsed-toggle-btn[hidden] { display: none; }
+.elapsed-toggle-btn[aria-expanded="true"] {
+  border-style: solid;
+  border-color: rgba(196, 94, 36, 0.4);
+  background: var(--arc-soft);
+  color: #7c3812;
+}
+.elapsed-toggle-chevron {
+  font-size: 0.95rem;
+  transition: transform 0.16s ease;
+}
+.elapsed-toggle-btn[aria-expanded="true"] .elapsed-toggle-chevron {
+  transform: rotate(180deg);
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  min-width: 0;
+}
+.panel[hidden] { display: none; }
+.panel-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Readout Panel */
+.readout-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.period-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--muted);
+  min-width: 2.5em;
+  text-align: center;
+}
+.digital-time {
+  font-size: clamp(2.1rem, 8vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  min-width: 5.2ch;
+  text-align: center;
+}
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.step-grid button {
+  padding: 4px 2px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-alt);
+  border-color: transparent;
+  min-width: 0;
+}
+
+/* Elapsed Time Bar Panel */
+.elapsed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--arc-soft);
+  color: #8a3f15;
+  border-color: rgba(196, 94, 36, 0.35);
+}
+.mini-btn[aria-pressed="true"] {
+  background: var(--arc-stroke);
+  color: #fff;
+}
+
+.elapsed-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.range-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.range-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font-variant-numeric: tabular-nums;
+}
+.range-chip small {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.range-chip strong { font-size: 0.96rem; }
+.start-chip { border-left: 3px solid var(--arc-stroke); }
+.end-chip { border-left: 3px solid var(--accent); }
+.arrow-sep { color: var(--muted); font-weight: 700; }
+.day-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--arc-soft);
+  color: #8a3f15;
+}
+.day-badge[hidden] { display: none; }
+
+.elapsed-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.elapsed-readout strong {
+  font-size: 1.15rem;
+  color: #9e4716;
+}
+.elapsed-readout small {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.timeline-wrap {
+  width: 100%;
+  margin: 4px 0 8px;
+}
+.timeline-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: visible;
+}
+.tl-track { fill: var(--surface-alt); stroke: var(--line); stroke-width: 1; }
+.tl-range { fill: rgba(209, 114, 52, 0.34); stroke: var(--arc-stroke); stroke-width: 1.5; }
+.tl-tick { stroke: #b8b3a6; stroke-width: 1; }
+.tl-tick-major { stroke: var(--muted); stroke-width: 1.5; }
+.tl-label {
+  fill: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.tl-handle { cursor: ew-resize; }
+.tl-handle.locked { cursor: default; opacity: 0.72; }
+.tl-handle line { stroke-width: 3; stroke-linecap: round; }
+.tl-handle circle.tl-knob { stroke-width: 2.5; }
+.tl-handle circle.tl-hit { fill: transparent; stroke: none; }
+.tl-start line { stroke: var(--arc-stroke); }
+.tl-start circle.tl-knob { fill: var(--surface); stroke: var(--arc-stroke); }
+.tl-end line { stroke: var(--accent); }
+.tl-end circle.tl-knob { fill: var(--accent); stroke: var(--surface); }
+
+.elapsed-set-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.elapsed-set-row[hidden] { display: none; }
+
+.bridge-wrap {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+.bridge-wrap[hidden] { display: none; }
+.bridge-title {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.bridge-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.bridge-pill {
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.bridge-pill strong {
+  color: #9e4716;
+  margin-inline-start: 4px;
+}
+
+/* Quiz Panel */
+.quiz-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.level-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface-alt);
+  padding: 3px;
+  border-radius: 10px;
+}
+.lv-btn {
+  min-height: 44px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.lv-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.quiz-prompt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.quiz-prompt {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.period-cue {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.period-cue[hidden] { display: none; }
+.quiz-target-wrap {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  margin-bottom: 10px;
+}
+.quiz-target-wrap[hidden] { display: none; }
+.quiz-target {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.answer-row[hidden] { display: none; }
+.num-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.num-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.num-stepper button {
+  border: 0;
+  border-radius: 0;
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--surface-alt);
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 0;
+}
+.num-stepper input {
+  width: 56px;
+  min-height: 44px;
+  border: 0;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  -moz-appearance: textfield;
+}
+.num-stepper input::-webkit-outer-spin-button,
+.num-stepper input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.colon-sep {
+  font-size: 1.6rem;
+  font-weight: 700;
+  padding-bottom: 8px;
+}
+
+.quiz-actions {
+  display: flex;
+  gap: 8px;
+}
+.primary-btn {
+  flex: 1;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.secondary-btn {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  font-weight: 600;
+}
+.quiz-actions button[hidden] { display: none; }
+
+.quiz-feedback {
+  margin: 10px 0 0;
+  min-height: 1.5em;
+  padding: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+.quiz-feedback.ok {
+  padding: 8px 12px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.quiz-feedback.err {
+  padding: 8px 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.quiz-feedback.hint {
+  padding: 8px 12px;
+  background: var(--arc-soft);
+  color: #7c3812;
+}
+
+/* Error fallback banner */
+.error-banner {
+  width: min(100%, 66rem);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  border: 1px solid rgba(166, 58, 48, 0.35);
+  color: var(--danger);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.error-banner[hidden] { display: none; }
+.error-actions { display: flex; gap: 8px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  z-index: 40;
+  pointer-events: none;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+}
+.toast[hidden] { display: none; }
+.toast:popover-open {
+  position: fixed;
+  inset: auto auto max(22px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
+  transform: translateX(-50%);
+}
+
+/* Help Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(36, 41, 38, 0.38); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+h2 { margin: 0; font-size: 1.2rem; }
+h3 { margin: 1rem 0 0.35rem; font-size: 0.98rem; }
+p { margin: 0.35rem 0; line-height: 1.55; }
+
+.prefs-section {
+  border-block: 1px solid var(--line);
+  padding: 8px 0 10px;
+  margin-bottom: 10px;
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 12px;
+}
+.pref-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+.guide-section { margin-bottom: 12px; }
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-alt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--accent);
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  color: inherit;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+@media (max-width: 420px) {
+  body {
+    padding-inline: max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-left));
+  }
+  .step-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .brand-block strong { font-size: 1.05rem; }
+  .meta-line { font-size: 0.74rem; }
+  .elapsed-panel, .readout-panel, .quiz-panel { padding: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorFallback">Something went wrong. You can reload or reset local settings safely.</span>
+    <div class="error-actions">
+      <button id="errorReset" type="button" data-text="resetSettings">Reset settings</button>
+      <button id="errorReload" type="button" data-text="reloadPage">Reload</button>
+    </div>
+  </div>
+
+  <main>
+    <header class="topbar">
+      <div class="brand-block">
+        <strong id="appTitle" data-text="appTitle">Time Dial</strong>
+        <span class="meta-line" dir="ltr"><span id="version">v002 · Beta</span> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="Mode" data-aria-text="modeLabel">
+      <button type="button" class="mode-btn" data-mode="dial" aria-pressed="true" data-text="modeDial">Dial</button>
+      <button type="button" class="mode-btn" data-mode="read" aria-pressed="false" data-text="modeRead">Read</button>
+      <button type="button" class="mode-btn" data-mode="set" aria-pressed="false" data-text="modeSet">Set</button>
+      <button type="button" class="mode-btn" data-mode="elapsed" aria-pressed="false" data-text="modeElapsed">Elapsed</button>
+    </nav>
+
+    <div id="challengeBanner" class="challenge-banner" hidden>
+      <span data-text="challengeBadge">Shared challenge</span>
+      <button id="dismissChallenge" type="button" data-text="dismissChallenge">Free dial</button>
+    </div>
+
+    <div class="workspace">
+      <section class="dial-stage" aria-label="Clock">
+        <div class="clock-wrap">
+          <svg id="clockSvg" class="clock-svg" viewBox="0 0 360 360" role="application" tabindex="0" aria-label="Interactive analog clock" data-aria-text="clockAria">
+            <defs>
+              <clipPath id="faceClip">
+                <circle cx="180" cy="180" r="160"></circle>
+              </clipPath>
+            </defs>
+            <!-- Outer bezel and ivory face -->
+            <circle class="bezel" cx="180" cy="180" r="174"></circle>
+            <circle class="face" cx="180" cy="180" r="160"></circle>
+
+            <!-- Elapsed sector arc (rendered inside dial face) -->
+            <g id="elapsedLayer" clip-path="url(#faceClip)"></g>
+
+            <!-- Ticks and numbers generated by JS -->
+            <g id="ticksLayer"></g>
+            <g id="fiveMinLayer"></g>
+            <g id="hours24Layer"></g>
+            <g id="hoursLayer"></g>
+
+            <!-- Hint target hands (dashed, shown only after wrong answer / hint in Set mode) -->
+            <g id="hintHandsLayer" hidden></g>
+
+            <!-- Mechanical hands -->
+            <g id="handsLayer">
+              <g id="hourHandGroup">
+                <line class="hand-hour" x1="180" y1="194" x2="180" y2="108"></line>
+                <line class="hand-hit" id="hourHit" x1="180" y1="194" x2="180" y2="96"></line>
+              </g>
+              <g id="minuteHandGroup">
+                <line class="hand-minute" x1="180" y1="202" x2="180" y2="62"></line>
+                <circle class="hand-knob" cx="180" cy="51" r="8"></circle>
+                <line class="hand-hit" id="minuteHit" x1="180" y1="206" x2="180" y2="38"></line>
+                <circle class="hand-knob-hit" cx="180" cy="51" r="24"></circle>
+              </g>
+              <circle class="pin-outer" cx="180" cy="180" r="11"></circle>
+              <circle class="pin-inner" cx="180" cy="180" r="4.5"></circle>
+            </g>
+          </svg>
+        </div>
+
+        <div class="dial-quick-row">
+          <button id="toggleFive" type="button" class="chip-btn" aria-pressed="true">
+            <span class="chip-dot" aria-hidden="true"></span>
+            <span data-text="fiveMin">5-min ring</span>
+          </button>
+          <button id="toggle24h" type="button" class="chip-btn" aria-pressed="false" data-text="toggle12h">12h</button>
+          <button id="ampmToggle" type="button" class="chip-btn ampm-btn" aria-label="AM / PM">AM</button>
+          <button id="shareBtn" type="button" class="chip-btn share-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="2.5"></circle>
+              <circle cx="6" cy="12" r="2.5"></circle>
+              <circle cx="18" cy="19" r="2.5"></circle>
+              <path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"></path>
+            </svg>
+            <span data-text="share">Share</span>
+          </button>
+        </div>
+        <div id="shareFallbackBox" class="share-fallback" hidden>
+          <input id="shareFallbackInput" type="text" readonly aria-label="Share URL">
+        </div>
+      </section>
+
+      <section class="control-stage">
+        <!-- Readout card -->
+        <div class="panel readout-panel" id="readoutPanel">
+          <div class="readout-main" dir="ltr">
+            <span id="periodLabel" class="period-label">AM</span>
+            <output id="digitalTime" class="digital-time">09:00</output>
+          </div>
+          <div class="step-grid" dir="ltr">
+            <button type="button" data-step="-60" data-text="stepM1h">−1h</button>
+            <button type="button" data-step="-5" data-text="stepM5m">−5m</button>
+            <button type="button" data-step="-1" data-text="stepM1m">−1m</button>
+            <button type="button" data-step="1" data-text="stepP1m">+1m</button>
+            <button type="button" data-step="5" data-text="stepP5m">+5m</button>
+            <button type="button" data-step="60" data-text="stepP1h">+1h</button>
+          </div>
+        </div>
+
+        <!-- Quiz panel (visible in read / set / elapsed modes) -->
+        <div class="panel quiz-panel" id="quizPanel" hidden>
+          <div class="quiz-head">
+            <div class="level-seg" role="group" aria-label="Difficulty" data-aria-text="levelLabel">
+              <button type="button" class="lv-btn" data-level="1" aria-pressed="false" data-text="level1">Hours &amp; halves</button>
+              <button type="button" class="lv-btn" data-level="2" aria-pressed="true" data-text="level2">5-min steps</button>
+              <button type="button" class="lv-btn" data-level="3" aria-pressed="false" data-text="level3">1-min exact</button>
+            </div>
+            <div class="streak-pill" dir="ltr">
+              <span data-text="streak">Streak</span>
+              <strong id="streakCount">0</strong>
+            </div>
+          </div>
+
+          <div class="quiz-prompt-row">
+            <p id="quizPrompt" class="quiz-prompt"></p>
+            <span id="readPeriodCue" class="period-cue" hidden></span>
+          </div>
+          <div id="quizTargetWrap" class="quiz-target-wrap" hidden>
+            <span id="quizTargetPeriod" class="period-label"></span>
+            <output id="quizTargetText" class="quiz-target" dir="ltr"></output>
+          </div>
+
+          <!-- Inputs for Read mode -->
+          <div id="readAnswerRow" class="answer-row" hidden>
+            <label class="num-field">
+              <span data-text="hourLabel">Hour</span>
+              <div class="num-stepper" dir="ltr">
+                <button id="ansHourMinus" type="button" aria-label="−">−</button>
+                <input id="ansHour" type="number" min="0" max="23" inputmode="numeric" value="9">
+                <button id="ansHourPlus" type="button" aria-label="+">+</button>
+              </div>
+            </label>
+            <span class="colon-sep" aria-hidden="true">:</span>
+            <label class="num-field">
+              <span data-text="minuteLabel">Min</span>
+              <div class="num-stepper" dir="ltr">
+                <button id="ansMinMinus" type="button" aria-label="−">−</button>
+                <input id="ansMin" type="number" min="0" max="59" inputmode="numeric" value="0">
+                <button id="ansMinPlus" type="button" aria-label="+">+</button>
+              </div>
+            </label>
+          </div>
+
+          <!-- Inputs for Elapsed mode -->
+          <div id="elapsedAnswerRow" class="answer-row" hidden>
+            <label class="num-field">
+              <span data-text="hoursDurLabel">Hours</span>
+              <div class="num-stepper" dir="ltr">
+                <button id="durHourMinus" type="button" aria-label="−">−</button>
+                <input id="durHour" type="number" min="0" max="23" inputmode="numeric" value="1">
+                <button id="durHourPlus" type="button" aria-label="+">+</button>
+              </div>
+            </label>
+            <label class="num-field">
+              <span data-text="minsDurLabel">Minutes</span>
+              <div class="num-stepper" dir="ltr">
+                <button id="durMinMinus" type="button" aria-label="−">−</button>
+                <input id="durMin" type="number" min="0" max="59" inputmode="numeric" value="0">
+                <button id="durMinPlus" type="button" aria-label="+">+</button>
+              </div>
+            </label>
+          </div>
+
+          <div class="quiz-actions">
+            <button id="hintBtn" type="button" class="secondary-btn" data-text="showHint">Hint</button>
+            <button id="checkBtn" type="button" class="primary-btn" data-text="check">Check</button>
+            <button id="nextBtn" type="button" class="primary-btn" data-text="nextQuestion" hidden>Next</button>
+          </div>
+          <p id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <!-- Dial mode toggle for 60-base Elapsed Time Bar (collapsed by default for 80/20 simplicity) -->
+        <button id="toggleDialElapsed" type="button" class="elapsed-toggle-btn" aria-expanded="false" aria-controls="elapsedPanel">
+          <span id="toggleDialElapsedText" data-text="toggleElapsedBar">Show elapsed time bar</span>
+          <span class="elapsed-toggle-chevron" aria-hidden="true">▾</span>
+        </button>
+
+        <!-- 60-base Elapsed Time Bar panel (visible in dial when expanded, and in elapsed mode) -->
+        <div class="panel elapsed-panel" id="elapsedPanel">
+          <div class="elapsed-head">
+            <h2 class="panel-title" data-text="elapsedTitle">Elapsed Time Bar (60-base)</h2>
+            <button id="playElapsedBtn" type="button" class="mini-btn" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor">
+                <polygon id="playIconPoly" points="7,5 19,12 7,19"></polygon>
+              </svg>
+              <span id="playElapsedLabel" data-text="playElapsed">Play arc</span>
+            </button>
+          </div>
+
+          <div class="elapsed-summary-row">
+            <div class="range-chips" dir="ltr">
+              <span class="range-chip start-chip">
+                <small data-text="startLabel">Start</small>
+                <strong id="startTimeText">09:00</strong>
+              </span>
+              <span class="arrow-sep" aria-hidden="true">→</span>
+              <span class="range-chip end-chip">
+                <small data-text="endLabel">End</small>
+                <strong id="endTimeText">10:30</strong>
+              </span>
+              <span id="crossDayBadge" class="day-badge" data-text="crossDay" hidden>Next day</span>
+            </div>
+            <div class="elapsed-readout" id="elapsedReadoutBox">
+              <strong id="elapsedMainText">1 h 30 min</strong>
+              <small id="elapsedTotalText" dir="ltr">90 min</small>
+            </div>
+          </div>
+
+          <!-- Interactive 60-base timeline bar -->
+          <div class="timeline-wrap" dir="ltr">
+            <svg id="timelineSvg" class="timeline-svg" viewBox="0 0 360 88" aria-label="60-base elapsed timeline">
+              <g id="timelineGrid"></g>
+              <g id="timelineRange"></g>
+              <g id="timelineHandles">
+                <g id="startHandle" class="tl-handle tl-start" tabindex="0" role="slider" aria-label="Start" aria-valuemin="0" aria-valuemax="1439">
+                  <line x1="0" y1="18" x2="0" y2="48"></line>
+                  <circle class="tl-knob" cx="0" cy="14" r="9"></circle>
+                  <circle class="tl-hit" cx="0" cy="14" r="22"></circle>
+                </g>
+                <g id="endHandle" class="tl-handle tl-end" tabindex="0" role="slider" aria-label="End" aria-valuemin="0" aria-valuemax="1439">
+                  <line x1="0" y1="30" x2="0" y2="56"></line>
+                  <circle class="tl-knob" cx="0" cy="56" r="9"></circle>
+                  <circle class="tl-hit" cx="0" cy="56" r="22"></circle>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <div class="elapsed-set-row" id="elapsedSetRow">
+            <button id="setStartBtn" type="button" class="secondary-btn" data-text="setStart">Use clock as start</button>
+            <button id="setEndBtn" type="button" class="secondary-btn" data-text="setEnd">Use clock as end</button>
+          </div>
+
+          <div id="bridgeWrap" class="bridge-wrap">
+            <small class="bridge-title" data-text="bridgeTitle">60-base bridge steps</small>
+            <div id="bridgeSteps" class="bridge-steps" dir="ltr"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <section class="prefs-section">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <div class="pref-row">
+        <label for="prefSound" data-text="sound">Tick sound</label>
+        <input id="prefSound" type="checkbox" checked>
+      </div>
+    </section>
+
+    <section class="guide-section">
+      <h3 data-text="guideTitle">How to use</h3>
+      <p data-rich="guideDial"></p>
+      <p data-rich="guideToggles"></p>
+      <p data-rich="guideElapsed"></p>
+      <p data-rich="guideShare"></p>
+      <p data-rich="guideSound"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps" data-aria-text="otherAppsAria">Explore more tools by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=time-dial&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v003';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Time Dial",
+    "appSubtitle": "Gear-coupled analog clock & elapsed time bar",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "modeLabel": "Mode",
+    "modeDial": "Dial",
+    "modeRead": "Read",
+    "modeSet": "Set",
+    "modeElapsed": "Elapsed",
+    "levelLabel": "Difficulty",
+    "level1": "Hours & halves",
+    "level2": "5-min steps",
+    "level3": "1-min exact",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24h",
+    "toggle12h": "12h",
+    "fiveMin": "5-min ring",
+    "sound": "Tick sound",
+    "share": "Share",
+    "shareLinkCopied": "Challenge link copied",
+    "shareFailed": "Link ready to copy below",
+    "clockAria": "Interactive analog clock. Drag the minute hand to move both hands together, or use arrow keys.",
+    "hourHandAria": "Hour hand",
+    "minuteHandAria": "Minute hand",
+    "stepM1h": "−1h",
+    "stepM5m": "−5m",
+    "stepM1m": "−1m",
+    "stepP1m": "+1m",
+    "stepP5m": "+5m",
+    "stepP1h": "+1h",
+    "elapsedTitle": "Elapsed Time Bar (60-base)",
+    "startLabel": "Start",
+    "endLabel": "End",
+    "setStart": "Use clock as start",
+    "setEnd": "Use clock as end",
+    "playElapsed": "Play arc",
+    "stopElapsed": "Stop",
+    "crossDay": "Next day",
+    "totalMinsPrefix": "Total",
+    "minUnit": "min",
+    "hrUnit": "h",
+    "elapsedSummary": "{h} h {m} min",
+    "elapsedZero": "0 min",
+    "elapsedStartHint": "Start handle",
+    "elapsedEndHint": "End handle",
+    "bridgeTitle": "60-base bridge steps",
+    "readPrompt": "What time does the clock show?",
+    "setPrompt": "Turn the hands to match this time:",
+    "elapsedPrompt": "How much time passes from start to end?",
+    "hourLabel": "Hour",
+    "minuteLabel": "Min",
+    "hoursDurLabel": "Hours",
+    "minsDurLabel": "Minutes",
+    "check": "Check",
+    "nextQuestion": "Next",
+    "showHint": "Hint",
+    "retry": "Try again",
+    "streak": "Streak",
+    "correctMsg": "Spot on!",
+    "wrongReadMsg": "Not quite. The clock shows {t}.",
+    "wrongSetMsg": "Close! Dashed hands show {t}.",
+    "wrongElapsedMsg": "Not quite. The elapsed time is {h} h {m} min ({total} min).",
+    "hintRead": "Look at the hour hand first (last number it passed), then count minutes on the outer ring.",
+    "hintSet": "Drag the minute hand smoothly around the clock so the hour hand gears forward with it.",
+    "hintElapsed": "Jump to the next full hour first, add whole hours, then add the leftover minutes.",
+    "challengeBadge": "Shared challenge",
+    "dismissChallenge": "Free dial",
+    "guideTitle": "How to use",
+    "guideDial": "Drag the **minute hand** on the clock face. The hour hand moves together with real **gear ratio** (6° per minute, 0.5° for the hour hand).",
+    "guideToggles": "Toggle the **5-minute ring** to practice reading with or without outer numbers, and switch **12h / 24h** mode with AM/PM.",
+    "guideElapsed": "In **Dial** or **Elapsed** mode, drag the Start and End markers on the 60-base bar (or use the clock buttons) to draw the **elapsed arc** and see the bridge steps.",
+    "guideShare": "Press **Share** on the main screen to copy a URL hash link with the current clock time, elapsed range, or challenge question for students or kids.",
+    "guideSound": "Tick sounds play only while you move the hands. On phones in **silent mode**, audio may be muted.",
+    "otherApps": "Explore more tools by TaiOne ↗",
+    "otherAppsAria": "Explore more tools by TaiOne (opens in a new tab)",
+    "errorFallback": "Something went wrong. You can reload or reset local settings safely.",
+    "resetSettings": "Reset settings",
+    "reloadPage": "Reload",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap **Share** → **Add to Home Screen** → **Add**.",
+    "installAndroid": "In Chrome, open the **⋮** menu and choose **Install** or **Add to Home screen**.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "prefsTitle": "Preferences",
+    "toggleElapsedBar": "Show elapsed time bar",
+    "hideElapsedBar": "Hide elapsed time bar",
+    "wrongReadTry": "Not quite — check the hour and minute hands again.",
+    "wrongSetPeriodMsg": "Hands match! Tap AM/PM to switch the time of day.",
+    "wrongSetTry": "Close! Match the dashed orange hands and try again.",
+    "wrongElapsedLow": "A bit too short — try counting the bridge steps again.",
+    "wrongElapsedHigh": "A bit too long — try counting the bridge steps again."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "撥撥認時鐘",
+    "appSubtitle": "實體齒輪連動撥針鐘面與經過時間軸",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "modeLabel": "模式",
+    "modeDial": "撥鐘",
+    "modeRead": "看鐘回答",
+    "modeSet": "撥針出題",
+    "modeElapsed": "經過時間",
+    "levelLabel": "難度",
+    "level1": "整點半點",
+    "level2": "5 分鐘",
+    "level3": "1 分鐘",
+    "am": "上午",
+    "pm": "下午",
+    "toggle24h": "24時制",
+    "toggle12h": "12時制",
+    "fiveMin": "5分刻度",
+    "sound": "齒輪滴答音",
+    "share": "分享題目",
+    "shareLinkCopied": "已複製題目連結",
+    "shareFailed": "已產生連結，請手動複製",
+    "clockAria": "互動齒輪時鐘。單指拖動分針，時針會依真實比例連動；也可用方向鍵微調。",
+    "hourHandAria": "時針",
+    "minuteHandAria": "分針",
+    "stepM1h": "−1時",
+    "stepM5m": "−5分",
+    "stepM1m": "−1分",
+    "stepP1m": "+1分",
+    "stepP5m": "+5分",
+    "stepP1h": "+1時",
+    "elapsedTitle": "60 進位經過時間軸",
+    "startLabel": "起點",
+    "endLabel": "終點",
+    "setStart": "設為起點",
+    "setEnd": "設為終點",
+    "playElapsed": "播放經過",
+    "stopElapsed": "停止",
+    "crossDay": "隔天",
+    "totalMinsPrefix": "共",
+    "minUnit": "分",
+    "hrUnit": "時",
+    "elapsedSummary": "{h} 小時 {m} 分",
+    "elapsedZero": "0 分鐘",
+    "elapsedStartHint": "起點滑塊",
+    "elapsedEndHint": "終點滑塊",
+    "bridgeTitle": "60 進位湊整拆解",
+    "readPrompt": "現在鐘面顯示幾點幾分？",
+    "setPrompt": "請撥動指針到這個時間：",
+    "elapsedPrompt": "從起點到終點，經過了幾小時幾分？",
+    "hourLabel": "時",
+    "minuteLabel": "分",
+    "hoursDurLabel": "小時",
+    "minsDurLabel": "分鐘",
+    "check": "檢查答案",
+    "nextQuestion": "下一題",
+    "showHint": "提示",
+    "retry": "再試一次",
+    "streak": "連對",
+    "correctMsg": "答對了！",
+    "wrongReadMsg": "再看一次，鐘面是 {t}。",
+    "wrongSetMsg": "差一點！虛線指針是 {t}。",
+    "wrongElapsedMsg": "再算看看，正確是 {h} 小時 {m} 分（共 {total} 分）。",
+    "hintRead": "先看短針（剛走過的數字就是小時），再從 12 順時針數長針走了幾小格。",
+    "hintSet": "單指拖動分針轉動，時針會跟著真實齒輪比例平滑前進。",
+    "hintElapsed": "先從起點湊到下一個整點，加上中間整小時，最後再加剩下的分鐘。",
+    "challengeBadge": "分享題目",
+    "dismissChallenge": "回自由撥鐘",
+    "guideTitle": "操作方式",
+    "guideDial": "直接拖動鐘面上的**分針**，時針會依真實**齒輪比例連動**（分針 1 分轉 6°，時針同步前進 0.5°）。",
+    "guideToggles": "可切換顯示或隱藏 **5 分鐘刻度環**，以及 **12／24 時制**（附上午、下午切換）。",
+    "guideElapsed": "在「**撥鐘**」或「**經過時間**」模式，設定起點與終點（或拖動底部滑塊），鐘面會畫出**經過扇形弧**並列出 60 進位拆解。",
+    "guideShare": "按主畫面「**分享題目**」可複製帶參數的網址，家長或老師能直接派題。",
+    "guideSound": "撥針時會發出清脆齒輪滴答音；手機開啟**靜音模式**時可能無聲。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "otherAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "errorFallback": "發生未預期錯誤，可重新載入或重設設定。",
+    "resetSettings": "重設設定",
+    "reloadPage": "重新載入",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「**分享**」→「**加入主畫面**」→「**加入**」。",
+    "installAndroid": "在 Chrome 點「**⋮**」，選擇「**安裝**」或「**加到主畫面**」。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "prefsTitle": "偏好設定",
+    "toggleElapsedBar": "顯示經過時間軸",
+    "hideElapsedBar": "收合經過時間軸",
+    "wrongReadTry": "差一點！再仔細看看短針和長針喔。",
+    "wrongSetPeriodMsg": "指針位置對了！請按上午／下午切換時段。",
+    "wrongSetTry": "差一點！試著對齊橘色虛線指針再檢查一次。",
+    "wrongElapsedLow": "算得少了一點，再數看看湊整步驟喔。",
+    "wrongElapsedHigh": "算得多了一點，再數看看湊整步驟喔。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "拨拨认时钟",
+    "appSubtitle": "齿轮联动拨针表盘与经过时间轴",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "modeLabel": "模式",
+    "modeDial": "拨钟",
+    "modeRead": "看钟回答",
+    "modeSet": "拨针出题",
+    "modeElapsed": "经过时间",
+    "levelLabel": "难度",
+    "level1": "整点半点",
+    "level2": "5 分钟",
+    "level3": "1 分钟",
+    "am": "上午",
+    "pm": "下午",
+    "toggle24h": "24小时",
+    "toggle12h": "12小时",
+    "fiveMin": "5分刻度",
+    "sound": "滴答音效",
+    "share": "分享题目",
+    "shareLinkCopied": "已复制题目链接",
+    "shareFailed": "链接已生成，请手动复制",
+    "clockAria": "互动齿轮时钟。拖动分针时时针按真实比例联动，也可用方向键微调。",
+    "hourHandAria": "时针",
+    "minuteHandAria": "分针",
+    "stepM1h": "−1时",
+    "stepM5m": "−5分",
+    "stepM1m": "−1分",
+    "stepP1m": "+1分",
+    "stepP5m": "+5分",
+    "stepP1h": "+1时",
+    "elapsedTitle": "60 进制经过时间轴",
+    "startLabel": "起点",
+    "endLabel": "终点",
+    "setStart": "设为起点",
+    "setEnd": "设为终点",
+    "playElapsed": "播放经过",
+    "stopElapsed": "停止",
+    "crossDay": "次日",
+    "totalMinsPrefix": "共",
+    "minUnit": "分",
+    "hrUnit": "时",
+    "elapsedSummary": "{h} 小时 {m} 分",
+    "elapsedZero": "0 分钟",
+    "elapsedStartHint": "起点滑块",
+    "elapsedEndHint": "终点滑块",
+    "bridgeTitle": "60 进制凑整拆解",
+    "readPrompt": "现在表盘显示几点几分？",
+    "setPrompt": "请拨动指针到这个时间：",
+    "elapsedPrompt": "从起点到终点，经过了几小时几分？",
+    "hourLabel": "时",
+    "minuteLabel": "分",
+    "hoursDurLabel": "小时",
+    "minsDurLabel": "分钟",
+    "check": "检查答案",
+    "nextQuestion": "下一题",
+    "showHint": "提示",
+    "retry": "再试一次",
+    "streak": "连对",
+    "correctMsg": "答对了！",
+    "wrongReadMsg": "再看一次，表盘是 {t}。",
+    "wrongSetMsg": "差一点！虚线指针是 {t}。",
+    "wrongElapsedMsg": "再算看看，正确是 {h} 小时 {m} 分（共 {total} 分）。",
+    "hintRead": "先看短针（刚走过的数字就是小时），再顺时针数长针走了几小格。",
+    "hintSet": "拖动分针转动，时针会跟着真实齿轮比例平滑前进。",
+    "hintElapsed": "先凑到下一个整点，加整小时，再加剩余分钟。",
+    "challengeBadge": "分享题目",
+    "dismissChallenge": "回自由拨钟",
+    "guideTitle": "操作方式",
+    "guideDial": "拖动表盘上的**分针**，时针会按真实**齿轮比例联动**。",
+    "guideToggles": "可切换 **5 分钟刻度环** 与 **12/24 小时制**。",
+    "guideElapsed": "在**拨钟**或**经过时间**模式，设置起点和终点即可画出**经过扇形弧**。",
+    "guideShare": "点击**分享题目**可复制带参数的链接，方便发题练习。",
+    "guideSound": "拨针时会发出轻脆滴答声；手机处于**静音模式**时可能无声。",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "otherAppsAria": "查看 TaiOne 的其他应用（在新标签页中打开）",
+    "errorFallback": "发生意外错误，请重新加载或重置设置。",
+    "resetSettings": "重置设置",
+    "reloadPage": "重新加载",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "installApple": "在 Safari 中点“**分享**”→“**添加到主屏幕**”→“**添加**”。",
+    "installAndroid": "在 Chrome 中点按“**⋮**”，选择“**安装**”或“**添加到主屏幕**”。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "prefsTitle": "偏好设置",
+    "toggleElapsedBar": "显示经过时间轴",
+    "hideElapsedBar": "收起经过时间轴",
+    "wrongReadTry": "差一点！再仔细看看时针和分针吧。",
+    "wrongSetPeriodMsg": "指针位置对了！请按上午／下午切换时段。",
+    "wrongSetTry": "差一点！试着对齐橙色虚线指针再检查一次。",
+    "wrongElapsedLow": "算得少了一点，再数数凑整步骤吧。",
+    "wrongElapsedHigh": "算得多了一点，再数数凑整步骤吧。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "とけいのれんしゅう",
+    "appSubtitle": "連動する針と経過時間バー",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "modeLabel": "モード",
+    "modeDial": "うごかす",
+    "modeRead": "よむ",
+    "modeSet": "あわせる",
+    "modeElapsed": "けいか時間",
+    "levelLabel": "むずかしさ",
+    "level1": "正時・30分",
+    "level2": "5分ごと",
+    "level3": "1分ごと",
+    "am": "午前",
+    "pm": "午後",
+    "toggle24h": "24時間",
+    "toggle12h": "12時間",
+    "fiveMin": "5分めもり",
+    "sound": "カチカチ音",
+    "share": "共有",
+    "shareLinkCopied": "問題リンクをコピーしました",
+    "shareFailed": "下のリンクをコピーしてください",
+    "clockAria": "動く時計。分針をドラッグすると時針も連動します。矢印キーでも調整できます。",
+    "hourHandAria": "時針",
+    "minuteHandAria": "分針",
+    "stepM1h": "−1時",
+    "stepM5m": "−5分",
+    "stepM1m": "−1分",
+    "stepP1m": "+1分",
+    "stepP5m": "+5分",
+    "stepP1h": "+1時",
+    "elapsedTitle": "60進法 経過時間バー",
+    "startLabel": "はじまり",
+    "endLabel": "おわり",
+    "setStart": "はじまりに設定",
+    "setEnd": "おわりに設定",
+    "playElapsed": "再生",
+    "stopElapsed": "停止",
+    "crossDay": "翌日",
+    "totalMinsPrefix": "合計",
+    "minUnit": "分",
+    "hrUnit": "時",
+    "elapsedSummary": "{h} 時間 {m} 分",
+    "elapsedZero": "0 分",
+    "elapsedStartHint": "開始つまみ",
+    "elapsedEndHint": "終了つまみ",
+    "bridgeTitle": "60進法の区切り",
+    "readPrompt": "いま何時何分ですか？",
+    "setPrompt": "この時刻に針をあわせましょう：",
+    "elapsedPrompt": "はじまりからおわりまで何時間何分？",
+    "hourLabel": "時",
+    "minuteLabel": "分",
+    "hoursDurLabel": "時間",
+    "minsDurLabel": "分",
+    "check": "こたえ合わせ",
+    "nextQuestion": "つぎの問題",
+    "showHint": "ヒント",
+    "retry": "もう一度",
+    "streak": "連続正解",
+    "correctMsg": "せいかい！",
+    "wrongReadMsg": "おしい！時計は {t} です。",
+    "wrongSetMsg": "おしい！点線の針が {t} です。",
+    "wrongElapsedMsg": "おしい！正解は {h} 時間 {m} 分（{total} 分）です。",
+    "hintRead": "短い針が過ぎた数字が「時」、長い針の目盛りが「分」です。",
+    "hintSet": "分針をくるっと回すと、時針も正しい割合で動きます。",
+    "hintElapsed": "まず次の正時まで数え、時間、残りの分を足しましょう。",
+    "challengeBadge": "共有された問題",
+    "dismissChallenge": "自由モードへ",
+    "guideTitle": "使い方",
+    "guideDial": "**分針**をドラッグすると、時針も本物の**歯車と同じ割合**で動きます。",
+    "guideToggles": "**5分目盛り**や **12/24時間表示** を切り替えられます。",
+    "guideElapsed": "開始と終了を決めると、文字盤に**経過のおうぎ形**が描かれます。",
+    "guideShare": "**共有**で今の時刻や問題の URL をコピーできます。",
+    "guideSound": "操作時のみ音が鳴ります。**マナーモード**では無音になることがあります。",
+    "otherApps": "TaiOne の他のアプリを見る ↗",
+    "otherAppsAria": "TaiOne の他のアプリを見る（新しいタブで開く）",
+    "errorFallback": "エラーが発生しました。再読み込みまたはリセットできます。",
+    "resetSettings": "設定をリセット",
+    "reloadPage": "再読み込み",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "installApple": "Safari で「**共有**」→「**ホーム画面に追加**」→「**追加**」。",
+    "installAndroid": "Chrome で「**⋮**」をタップし、「**インストール**」または「**ホーム画面に追加**」を選びます。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "prefsTitle": "設定",
+    "toggleElapsedBar": "経過時間バーを表示",
+    "hideElapsedBar": "経過時間バーを閉じる",
+    "wrongReadTry": "おしい！短い針と長い針をもう一度よく見てみよう。",
+    "wrongSetPeriodMsg": "針の位置は正解！午前／午後を切り替えてみてね。",
+    "wrongSetTry": "おしい！オレンジ色の点線の針に合わせてみよう。",
+    "wrongElapsedLow": "少し短いよ。区切りの時刻まで順番に数えてみよう。",
+    "wrongElapsedHigh": "少し長いよ。区切りの時刻まで順番に数えてみよう。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "시계 읽기 연습",
+    "appSubtitle": "톱니 연동 시계와 경과 시간 막대",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "modeLabel": "모드",
+    "modeDial": "돌리기",
+    "modeRead": "시각 읽기",
+    "modeSet": "바늘 맞추기",
+    "modeElapsed": "걸린 시간",
+    "levelLabel": "난이도",
+    "level1": "정각·30분",
+    "level2": "5분 단위",
+    "level3": "1분 단위",
+    "am": "오전",
+    "pm": "오후",
+    "toggle24h": "24시간",
+    "toggle12h": "12시간",
+    "fiveMin": "5분 눈금",
+    "sound": "틱 소리",
+    "share": "공유",
+    "shareLinkCopied": "문제 링크가 복사되었습니다",
+    "shareFailed": "아래 링크를 복사하세요",
+    "clockAria": "연동 시계. 분침을 끌면 시침이 실제 비율로 함께 움직입니다.",
+    "hourHandAria": "시침",
+    "minuteHandAria": "분침",
+    "stepM1h": "−1시",
+    "stepM5m": "−5분",
+    "stepM1m": "−1분",
+    "stepP1m": "+1분",
+    "stepP5m": "+5분",
+    "stepP1h": "+1시",
+    "elapsedTitle": "60진법 경과 시간 막대",
+    "startLabel": "시작",
+    "endLabel": "끝",
+    "setStart": "시작으로 설정",
+    "setEnd": "끝으로 설정",
+    "playElapsed": "재생",
+    "stopElapsed": "정지",
+    "crossDay": "다음 날",
+    "totalMinsPrefix": "총",
+    "minUnit": "분",
+    "hrUnit": "시",
+    "elapsedSummary": "{h}시간 {m}분",
+    "elapsedZero": "0분",
+    "elapsedStartHint": "시작 손잡이",
+    "elapsedEndHint": "끝 손잡이",
+    "bridgeTitle": "60진법 단계 계산",
+    "readPrompt": "시계는 몇 시 몇 분인가요?",
+    "setPrompt": "바늘을 이 시각으로 맞추세요:",
+    "elapsedPrompt": "시작부터 끝까지 얼마나 걸렸나요?",
+    "hourLabel": "시",
+    "minuteLabel": "분",
+    "hoursDurLabel": "시간",
+    "minsDurLabel": "분",
+    "check": "확인",
+    "nextQuestion": "다음",
+    "showHint": "힌트",
+    "retry": "다시 하기",
+    "streak": "연속 정답",
+    "correctMsg": "정답입니다!",
+    "wrongReadMsg": "아쉬워요. 정답은 {t}입니다.",
+    "wrongSetMsg": "점선 바늘 위치가 {t}입니다.",
+    "wrongElapsedMsg": "정답은 {h}시간 {m}분({total}분)입니다.",
+    "hintRead": "짧은 바늘이 지난 숫자가 시, 긴 바늘 눈금이 분입니다.",
+    "hintSet": "분침을 돌리면 시침이 실제 톱니 비율로 움직입니다.",
+    "hintElapsed": "다음 정각까지 더한 뒤 시간과 남은 분을 더하세요.",
+    "challengeBadge": "공유된 문제",
+    "dismissChallenge": "자유 모드",
+    "guideTitle": "사용법",
+    "guideDial": "**분침**을 끌면 시침이 실제 **톱니 비율**로 함께 움직입니다.",
+    "guideToggles": "**5분 눈금**과 **12/24시간** 표시를 전환할 수 있습니다.",
+    "guideElapsed": "시작과 끝 시각을 정하면 시계 위에 **경과 부채꼴**이 그려집니다.",
+    "guideShare": "**공유**로 현재 문제 URL을 복사할 수 있습니다.",
+    "guideSound": "바늘을 움직일 때만 소리가 납니다.",
+    "otherApps": "TaiOne의 다른 도구 보기 ↗",
+    "otherAppsAria": "TaiOne의 다른 도구 보기 (새 탭에서 열림)",
+    "errorFallback": "오류가 발생했습니다. 새로고침하거나 설정을 초기화하세요.",
+    "resetSettings": "설정 초기화",
+    "reloadPage": "새로고침",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "installApple": "Safari에서 **공유** → **홈 화면에 추가** → **추가**를 탭하세요.",
+    "installAndroid": "Chrome에서 **⋮** 메뉴를 열고 **설치** 또는 **홈 화면에 추가**를 선택하세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "prefsTitle": "설정",
+    "toggleElapsedBar": "경과 시간 막대 보기",
+    "hideElapsedBar": "경과 시간 막대 접기",
+    "wrongReadTry": "아쉬워요! 시침과 분침을 다시 확인해 보세요.",
+    "wrongSetPeriodMsg": "바늘 위치가 맞아요! 오전/오후를 전환해 보세요.",
+    "wrongSetTry": "조금만 더! 주황색 점선 바늘에 맞춰 다시 확인해 보세요.",
+    "wrongElapsedLow": "조금 짧게 계산했어요. 정각 기준으로 다시 세어 보세요.",
+    "wrongElapsedHigh": "조금 길게 계산했어요. 정각 기준으로 다시 세어 보세요."
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Reloj Didáctico",
+    "appSubtitle": "Reloj de agujas acopladas y línea de tiempo",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "modeLabel": "Modo",
+    "modeDial": "Mover",
+    "modeRead": "Leer",
+    "modeSet": "Ajustar",
+    "modeElapsed": "Tiempo",
+    "levelLabel": "Nivel",
+    "level1": "En punto / :30",
+    "level2": "Cada 5 min",
+    "level3": "Cada 1 min",
+    "am": "a. m.",
+    "pm": "p. m.",
+    "toggle24h": "24 h",
+    "toggle12h": "12 h",
+    "fiveMin": "Anillo 5m",
+    "sound": "Sonido",
+    "share": "Compartir",
+    "shareLinkCopied": "Enlace copiado",
+    "shareFailed": "Copia el enlace abajo",
+    "clockAria": "Reloj interactivo. Arrastra el minutero para mover ambas agujas.",
+    "hourHandAria": "Aguja horaria",
+    "minuteHandAria": "Minutero",
+    "stepM1h": "−1 h",
+    "stepM5m": "−5 m",
+    "stepM1m": "−1 m",
+    "stepP1m": "+1 m",
+    "stepP5m": "+5 m",
+    "stepP1h": "+1 h",
+    "elapsedTitle": "Línea de tiempo (base 60)",
+    "startLabel": "Inicio",
+    "endLabel": "Fin",
+    "setStart": "Usar como inicio",
+    "setEnd": "Usar como fin",
+    "playElapsed": "Reproducir",
+    "stopElapsed": "Detener",
+    "crossDay": "Día sig.",
+    "totalMinsPrefix": "Total",
+    "minUnit": "min",
+    "hrUnit": "h",
+    "elapsedSummary": "{h} h {m} min",
+    "elapsedZero": "0 min",
+    "elapsedStartHint": "Inicio",
+    "elapsedEndHint": "Fin",
+    "bridgeTitle": "Pasos en base 60",
+    "readPrompt": "¿Qué hora marca el reloj?",
+    "setPrompt": "Mueve las agujas a esta hora:",
+    "elapsedPrompt": "¿Cuánto tiempo pasa de inicio a fin?",
+    "hourLabel": "Hora",
+    "minuteLabel": "Min",
+    "hoursDurLabel": "Horas",
+    "minsDurLabel": "Minutos",
+    "check": "Comprobar",
+    "nextQuestion": "Siguiente",
+    "showHint": "Pista",
+    "retry": "Reintentar",
+    "streak": "Racha",
+    "correctMsg": "¡Correcto!",
+    "wrongReadMsg": "El reloj marca {t}.",
+    "wrongSetMsg": "La línea discontinua muestra {t}.",
+    "wrongElapsedMsg": "Son {h} h {m} min ({total} min).",
+    "hintRead": "Mira primero la hora y luego cuenta los minutos.",
+    "hintSet": "Arrastra el minutero para mover la aguja horaria.",
+    "hintElapsed": "Llega primero a la siguiente hora en punto.",
+    "challengeBadge": "Reto compartido",
+    "dismissChallenge": "Reloj libre",
+    "guideTitle": "Cómo usar",
+    "guideDial": "Arrastra el **minutero** y la horaria avanzará con proporción real de **engranaje**.",
+    "guideToggles": "Activa el **anillo de 5 min** y cambia entre **12 h / 24 h**.",
+    "guideElapsed": "Define inicio y fin para ver el **arco transcurrido**.",
+    "guideShare": "Usa **Compartir** para copiar un enlace con el reto.",
+    "guideSound": "El sonido solo suena al mover las agujas.",
+    "otherApps": "Ver más herramientas de TaiOne ↗",
+    "otherAppsAria": "Ver más herramientas de TaiOne (nueva pestaña)",
+    "errorFallback": "Algo salió mal. Recarga o restablece.",
+    "resetSettings": "Restablecer",
+    "reloadPage": "Recargar",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "installApple": "En Safari, toca **Compartir** → **Añadir a pantalla de inicio** → **Añadir**.",
+    "installAndroid": "En Chrome, abre **⋮** y elige **Instalar** o **Añadir a la pantalla de inicio**.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "prefsTitle": "Preferencias",
+    "toggleElapsedBar": "Mostrar barra de tiempo transcurrido",
+    "hideElapsedBar": "Ocultar barra de tiempo transcurrido",
+    "wrongReadTry": "Casi — revisa de nuevo las agujas de la hora y los minutos.",
+    "wrongSetPeriodMsg": "¡Las agujas coinciden! Toca AM/PM para cambiar el período.",
+    "wrongSetTry": "¡Cerca! Alinea las agujas con las líneas naranjas y vuelve a intentar.",
+    "wrongElapsedLow": "Un poco corto — vuelve a contar los pasos hasta la hora en punto.",
+    "wrongElapsedHigh": "Un poco largo — vuelve a contar los pasos hasta la hora en punto."
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Relógio Educativo",
+    "appSubtitle": "Relógio acoplado e barra de tempo",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "modeLabel": "Modo",
+    "modeDial": "Girar",
+    "modeRead": "Ler",
+    "modeSet": "Ajustar",
+    "modeElapsed": "Duração",
+    "levelLabel": "Nível",
+    "level1": "Hora e meia",
+    "level2": "5 em 5 min",
+    "level3": "1 em 1 min",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 h",
+    "toggle12h": "12 h",
+    "fiveMin": "Anel 5m",
+    "sound": "Som",
+    "share": "Compartilhar",
+    "shareLinkCopied": "Link copiado",
+    "shareFailed": "Copie o link abaixo",
+    "clockAria": "Relógio interativo. Arraste o ponteiro dos minutos.",
+    "hourHandAria": "Ponteiro das horas",
+    "minuteHandAria": "Ponteiro dos minutos",
+    "stepM1h": "−1 h",
+    "stepM5m": "−5 m",
+    "stepM1m": "−1 m",
+    "stepP1m": "+1 m",
+    "stepP5m": "+5 m",
+    "stepP1h": "+1 h",
+    "elapsedTitle": "Tempo decorrido (base 60)",
+    "startLabel": "Início",
+    "endLabel": "Fim",
+    "setStart": "Usar como início",
+    "setEnd": "Usar como fim",
+    "playElapsed": "Reproduzir",
+    "stopElapsed": "Parar",
+    "crossDay": "Dia seg.",
+    "totalMinsPrefix": "Total",
+    "minUnit": "min",
+    "hrUnit": "h",
+    "elapsedSummary": "{h} h {m} min",
+    "elapsedZero": "0 min",
+    "elapsedStartHint": "Início",
+    "elapsedEndHint": "Fim",
+    "bridgeTitle": "Passos base 60",
+    "readPrompt": "Que horas o relógio mostra?",
+    "setPrompt": "Ajuste os ponteiros para:",
+    "elapsedPrompt": "Quanto tempo se passou?",
+    "hourLabel": "Hora",
+    "minuteLabel": "Min",
+    "hoursDurLabel": "Horas",
+    "minsDurLabel": "Minutos",
+    "check": "Verificar",
+    "nextQuestion": "Próxima",
+    "showHint": "Dica",
+    "retry": "Tentar de novo",
+    "streak": "Sequência",
+    "correctMsg": "Muito bem!",
+    "wrongReadMsg": "O relógio mostra {t}.",
+    "wrongSetMsg": "O tracejado mostra {t}.",
+    "wrongElapsedMsg": "O correto é {h} h {m} min ({total} min).",
+    "hintRead": "Veja primeiro o ponteiro das horas.",
+    "hintSet": "Arraste o ponteiro dos minutos.",
+    "hintElapsed": "Some até a próxima hora cheia primeiro.",
+    "challengeBadge": "Desafio compartilhado",
+    "dismissChallenge": "Modo livre",
+    "guideTitle": "Como usar",
+    "guideDial": "Arraste o **ponteiro dos minutos** para mover as horas com engrenagem real.",
+    "guideToggles": "Alterne o **anel de 5 min** e o formato **12 h / 24 h**.",
+    "guideElapsed": "Defina início e fim para ver o **arco decorrido**.",
+    "guideShare": "Use **Compartilhar** para copiar o desafio.",
+    "guideSound": "O som toca apenas ao girar os ponteiros.",
+    "otherApps": "Mais ferramentas de TaiOne ↗",
+    "otherAppsAria": "Mais ferramentas de TaiOne (nova aba)",
+    "errorFallback": "Algo deu errado. Recarregue ou redefina.",
+    "resetSettings": "Redefinir",
+    "reloadPage": "Recarregar",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "installApple": "No Safari, toque em **Compartilhar** → **Adicionar à Tela de Início** → **Adicionar**.",
+    "installAndroid": "No Chrome, abra **⋮** e escolha **Instalar** ou **Adicionar à tela inicial**.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "prefsTitle": "Preferências",
+    "toggleElapsedBar": "Mostrar barra de tempo decorrido",
+    "hideElapsedBar": "Ocultar barra de tempo decorrido",
+    "wrongReadTry": "Quase lá — observe os ponteiros das horas e dos minutos novamente.",
+    "wrongSetPeriodMsg": "Os ponteiros estão certos! Toque em AM/PM para alternar o período.",
+    "wrongSetTry": "Perto! Alinhe com os ponteiros laranja tracejados e tente de novo.",
+    "wrongElapsedLow": "Um pouco curto — tente contar os passos até a hora cheia novamente.",
+    "wrongElapsedHigh": "Um pouco longo — tente contar os passos até a hora cheia novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Horloge Éducative",
+    "appSubtitle": "Aiguilles couplées et frise horaire",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "modeLabel": "Mode",
+    "modeDial": "Tourner",
+    "modeRead": "Lire",
+    "modeSet": "Régler",
+    "modeElapsed": "Durée",
+    "levelLabel": "Niveau",
+    "level1": "Heures et demies",
+    "level2": "Pas de 5 min",
+    "level3": "À la minute",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 h",
+    "toggle12h": "12 h",
+    "fiveMin": "Grad. 5m",
+    "sound": "Son",
+    "share": "Partager",
+    "shareLinkCopied": "Lien copié",
+    "shareFailed": "Copiez le lien ci-dessous",
+    "clockAria": "Horloge interactive. Faites glisser la grande aiguille.",
+    "hourHandAria": "Petite aiguille",
+    "minuteHandAria": "Grande aiguille",
+    "stepM1h": "−1 h",
+    "stepM5m": "−5 m",
+    "stepM1m": "−1 m",
+    "stepP1m": "+1 m",
+    "stepP5m": "+5 m",
+    "stepP1h": "+1 h",
+    "elapsedTitle": "Durée écoulée (base 60)",
+    "startLabel": "Début",
+    "endLabel": "Fin",
+    "setStart": "Définir début",
+    "setEnd": "Définir fin",
+    "playElapsed": "Animer",
+    "stopElapsed": "Stop",
+    "crossDay": "Lendemain",
+    "totalMinsPrefix": "Total",
+    "minUnit": "min",
+    "hrUnit": "h",
+    "elapsedSummary": "{h} h {m} min",
+    "elapsedZero": "0 min",
+    "elapsedStartHint": "Début",
+    "elapsedEndHint": "Fin",
+    "bridgeTitle": "Étapes base 60",
+    "readPrompt": "Quelle heure est-il ?",
+    "setPrompt": "Réglez les aiguilles sur :",
+    "elapsedPrompt": "Combien de temps s’est écoulé ?",
+    "hourLabel": "Heure",
+    "minuteLabel": "Min",
+    "hoursDurLabel": "Heures",
+    "minsDurLabel": "Minutes",
+    "check": "Vérifier",
+    "nextQuestion": "Suivant",
+    "showHint": "Indice",
+    "retry": "Réessayer",
+    "streak": "Série",
+    "correctMsg": "Bravo !",
+    "wrongReadMsg": "L’horloge affiche {t}.",
+    "wrongSetMsg": "Les pointillés montrent {t}.",
+    "wrongElapsedMsg": "La durée est de {h} h {m} min ({total} min).",
+    "hintRead": "Regardez d’abord la petite aiguille.",
+    "hintSet": "Glissez la grande aiguille pour entraîner l’autre.",
+    "hintElapsed": "Passez d’abord à l’heure pile suivante.",
+    "challengeBadge": "Défi partagé",
+    "dismissChallenge": "Mode libre",
+    "guideTitle": "Mode d’emploi",
+    "guideDial": "Faites glisser la **grande aiguille** : la petite suit par **engrenage** réel.",
+    "guideToggles": "Affichez le **cercle 5 min** et choisissez **12 h / 24 h**.",
+    "guideElapsed": "Fixez début et fin pour tracer l’**arc de durée**.",
+    "guideShare": "Utilisez **Partager** pour copier le défi.",
+    "guideSound": "Le son joue uniquement en tournant les aiguilles.",
+    "otherApps": "Autres outils par TaiOne ↗",
+    "otherAppsAria": "Autres outils par TaiOne (nouvel onglet)",
+    "errorFallback": "Une erreur est survenue. Rechargez ou réinitialisez.",
+    "resetSettings": "Réinitialiser",
+    "reloadPage": "Recharger",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez **Partager** → **Sur l’écran d’accueil** → **Ajouter**.",
+    "installAndroid": "Dans Chrome, ouvrez **⋮**, choisissez **Installer** ou **Ajouter à l’écran d’accueil**.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "prefsTitle": "Préférences",
+    "toggleElapsedBar": "Afficher la barre de temps écoulé",
+    "hideElapsedBar": "Masquer la barre de temps écoulé",
+    "wrongReadTry": "Presque — regarde encore l’aiguille des heures et celle des minutes.",
+    "wrongSetPeriodMsg": "Les aiguilles sont justes ! Appuie sur AM/PM pour changer de période.",
+    "wrongSetTry": "Presque ! Aligne les aiguilles sur les pointillés orange et réessaie.",
+    "wrongElapsedLow": "Un peu trop court — recompte les étapes vers l’heure pile.",
+    "wrongElapsedHigh": "Un peu trop long — recompte les étapes vers l’heure pile."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Lernuhr",
+    "appSubtitle": "Gekoppelte Zeiger & Zeitspanne",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "modeLabel": "Modus",
+    "modeDial": "Drehen",
+    "modeRead": "Ablesen",
+    "modeSet": "Stellen",
+    "modeElapsed": "Dauer",
+    "levelLabel": "Stufe",
+    "level1": "Ganze / halbe",
+    "level2": "5-Minuten",
+    "level3": "1-Minute",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 Std.",
+    "toggle12h": "12 Std.",
+    "fiveMin": "5-Min-Ring",
+    "sound": "Ticken",
+    "share": "Teilen",
+    "shareLinkCopied": "Link kopiert",
+    "shareFailed": "Link unten kopieren",
+    "clockAria": "Interaktive Lernuhr. Minutenzeiger drehen.",
+    "hourHandAria": "Stundenzeiger",
+    "minuteHandAria": "Minutenzeiger",
+    "stepM1h": "−1 Std.",
+    "stepM5m": "−5 Min.",
+    "stepM1m": "−1 Min.",
+    "stepP1m": "+1 Min.",
+    "stepP5m": "+5 Min.",
+    "stepP1h": "+1 Std.",
+    "elapsedTitle": "Zeitspanne (60er-System)",
+    "startLabel": "Start",
+    "endLabel": "Ende",
+    "setStart": "Als Start",
+    "setEnd": "Als Ende",
+    "playElapsed": "Abspielen",
+    "stopElapsed": "Stopp",
+    "crossDay": "Folgetag",
+    "totalMinsPrefix": "Gesamt",
+    "minUnit": "Min.",
+    "hrUnit": "Std.",
+    "elapsedSummary": "{h} Std. {m} Min.",
+    "elapsedZero": "0 Min.",
+    "elapsedStartHint": "Start",
+    "elapsedEndHint": "Ende",
+    "bridgeTitle": "Rechenschritte",
+    "readPrompt": "Wie spät ist es?",
+    "setPrompt": "Stelle diese Uhrzeit ein:",
+    "elapsedPrompt": "Wie viel Zeit vergeht?",
+    "hourLabel": "Std.",
+    "minuteLabel": "Min.",
+    "hoursDurLabel": "Stunden",
+    "minsDurLabel": "Minuten",
+    "check": "Prüfen",
+    "nextQuestion": "Weiter",
+    "showHint": "Tipp",
+    "retry": "Nochmal",
+    "streak": "Serie",
+    "correctMsg": "Richtig!",
+    "wrongReadMsg": "Die Uhr zeigt {t}.",
+    "wrongSetMsg": "Gestrichelt ist {t}.",
+    "wrongElapsedMsg": "Richtig: {h} Std. {m} Min. ({total} Min.).",
+    "hintRead": "Erst Stundenzeiger lesen, dann Minuten.",
+    "hintSet": "Minutenzeiger drehen, Stundenzeiger läuft mit.",
+    "hintElapsed": "Erst bis zur vollen Stunde zählen.",
+    "challengeBadge": "Geteilte Aufgabe",
+    "dismissChallenge": "Freies Drehen",
+    "guideTitle": "Anleitung",
+    "guideDial": "Ziehe am **Minutenzeiger**: Der Stundenzeiger läuft im echten **Getriebeverhältnis** mit.",
+    "guideToggles": "**5-Min-Ring** und **12/24 Std.** umschalten.",
+    "guideElapsed": "Start und Ende setzen zeigt den **Zeitbogen**.",
+    "guideShare": "Mit **Teilen** einen Aufgaben-Link kopieren.",
+    "guideSound": "Klickt nur beim Drehen.",
+    "otherApps": "Weitere Tools von TaiOne ↗",
+    "otherAppsAria": "Weitere Tools von TaiOne (neuer Tab)",
+    "errorFallback": "Fehler aufgetreten. Neu laden oder zurücksetzen.",
+    "resetSettings": "Zurücksetzen",
+    "reloadPage": "Neu laden",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "installApple": "In Safari auf **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**.",
+    "installAndroid": "In Chrome **⋮** öffnen, **Installieren** oder **Zum Startbildschirm** wählen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "prefsTitle": "Einstellungen",
+    "toggleElapsedBar": "Zeitspannen-Leiste anzeigen",
+    "hideElapsedBar": "Zeitspannen-Leiste ausblenden",
+    "wrongReadTry": "Knapp daneben — schau dir Stunden- und Minutenzeiger noch einmal an.",
+    "wrongSetPeriodMsg": "Die Zeiger stimmen! Tippe auf AM/PM, um die Tageszeit zu wechseln.",
+    "wrongSetTry": "Fast! Richte die Zeiger an den gestrichelten Linien aus und prüfe erneut.",
+    "wrongElapsedLow": "Etwas zu kurz — zähle die Schritte bis zur vollen Stunde noch einmal.",
+    "wrongElapsedHigh": "Etwas zu lang — zähle die Schritte bis zur vollen Stunde noch einmal."
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Orologio Didattico",
+    "appSubtitle": "Lancette accoppiate e linea del tempo",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "modeLabel": "Modalità",
+    "modeDial": "Ruota",
+    "modeRead": "Leggi",
+    "modeSet": "Imposta",
+    "modeElapsed": "Durata",
+    "levelLabel": "Livello",
+    "level1": "Ora e mezza",
+    "level2": "Ogni 5 min",
+    "level3": "Ogni 1 min",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 h",
+    "toggle12h": "12 h",
+    "fiveMin": "Anello 5m",
+    "sound": "Suono",
+    "share": "Condividi",
+    "shareLinkCopied": "Link copiato",
+    "shareFailed": "Copia il link qui sotto",
+    "clockAria": "Orologio interattivo. Trascina la lancetta dei minuti.",
+    "hourHandAria": "Lancetta delle ore",
+    "minuteHandAria": "Lancetta dei minuti",
+    "stepM1h": "−1 h",
+    "stepM5m": "−5 m",
+    "stepM1m": "−1 m",
+    "stepP1m": "+1 m",
+    "stepP5m": "+5 m",
+    "stepP1h": "+1 h",
+    "elapsedTitle": "Tempo trascorso (base 60)",
+    "startLabel": "Inizio",
+    "endLabel": "Fine",
+    "setStart": "Imposta inizio",
+    "setEnd": "Imposta fine",
+    "playElapsed": "Avvia",
+    "stopElapsed": "Stop",
+    "crossDay": "Giorno succ.",
+    "totalMinsPrefix": "Totale",
+    "minUnit": "min",
+    "hrUnit": "h",
+    "elapsedSummary": "{h} h {m} min",
+    "elapsedZero": "0 min",
+    "elapsedStartHint": "Inizio",
+    "elapsedEndHint": "Fine",
+    "bridgeTitle": "Passaggi base 60",
+    "readPrompt": "Che ora segna l’orologio?",
+    "setPrompt": "Imposta le lancette su:",
+    "elapsedPrompt": "Quanto tempo passa?",
+    "hourLabel": "Ore",
+    "minuteLabel": "Min",
+    "hoursDurLabel": "Ore",
+    "minsDurLabel": "Minuti",
+    "check": "Controlla",
+    "nextQuestion": "Avanti",
+    "showHint": "Aiuto",
+    "retry": "Riprova",
+    "streak": "Serie",
+    "correctMsg": "Esatto!",
+    "wrongReadMsg": "L’orologio segna {t}.",
+    "wrongSetMsg": "Le linee tratteggiate indicano {t}.",
+    "wrongElapsedMsg": "Durata corretta: {h} h {m} min ({total} min).",
+    "hintRead": "Guarda prima le ore, poi i minuti.",
+    "hintSet": "Trascina i minuti per far girare le ore.",
+    "hintElapsed": "Arriva prima all’ora intera successiva.",
+    "challengeBadge": "Sfida condivisa",
+    "dismissChallenge": "Modo libero",
+    "guideTitle": "Come si usa",
+    "guideDial": "Trascina i **minuti**: le ore avanzano con rapporto reale.",
+    "guideToggles": "Mostra l’**anello 5 min** e passa tra **12 h / 24 h**.",
+    "guideElapsed": "Imposta inizio e fine per l’**arco trascorso**.",
+    "guideShare": "Usa **Condividi** per copiare il link.",
+    "guideSound": "Suona solo quando sposti le lancette.",
+    "otherApps": "Altri strumenti di TaiOne ↗",
+    "otherAppsAria": "Altri strumenti di TaiOne (nuova scheda)",
+    "errorFallback": "Errore imprevisto. Ricarica o reimposta.",
+    "resetSettings": "Reimposta",
+    "reloadPage": "Ricarica",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "installApple": "In Safari tocca **Condividi** → **Aggiungi alla schermata Home** → **Aggiungi**.",
+    "installAndroid": "In Chrome apri **⋮**, scegli **Installa** o **Aggiungi a schermata Home**.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "prefsTitle": "Preferenze",
+    "toggleElapsedBar": "Mostra barra del tempo trascorso",
+    "hideElapsedBar": "Nascondi barra del tempo trascorso",
+    "wrongReadTry": "Quasi — controlla di nuovo la lancetta delle ore e dei minuti.",
+    "wrongSetPeriodMsg": "Le lancette coincidono! Tocca AM/PM per cambiare fascia oraria.",
+    "wrongSetTry": "Vicino! Allinea le lancette con quelle tratteggiate arancioni e riprova.",
+    "wrongElapsedLow": "Un po’ troppo poco — riconta i passaggi fino all’ora intera.",
+    "wrongElapsedHigh": "Un po’ troppo — riconta i passaggi fino all’ora intera."
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Учебные часы",
+    "appSubtitle": "Связанные стрелки и шкала времени",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "modeLabel": "Режим",
+    "modeDial": "Вращать",
+    "modeRead": "Читать",
+    "modeSet": "Ставить",
+    "modeElapsed": "Интервал",
+    "levelLabel": "Уровень",
+    "level1": "Час и полчаса",
+    "level2": "По 5 мин",
+    "level3": "По 1 мин",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 ч",
+    "toggle12h": "12 ч",
+    "fiveMin": "Шкала 5м",
+    "sound": "Звук",
+    "share": "Поделиться",
+    "shareLinkCopied": "Ссылка скопирована",
+    "shareFailed": "Скопируйте ссылку ниже",
+    "clockAria": "Интерактивные часы. Перетаскивайте минутную стрелку.",
+    "hourHandAria": "Часовая стрелка",
+    "minuteHandAria": "Минутная стрелка",
+    "stepM1h": "−1 ч",
+    "stepM5m": "−5 м",
+    "stepM1m": "−1 м",
+    "stepP1m": "+1 м",
+    "stepP5m": "+5 м",
+    "stepP1h": "+1 ч",
+    "elapsedTitle": "Прошедшее время (база 60)",
+    "startLabel": "Старт",
+    "endLabel": "Финиш",
+    "setStart": "Как старт",
+    "setEnd": "Как финиш",
+    "playElapsed": "Пуск",
+    "stopElapsed": "Стоп",
+    "crossDay": "След. день",
+    "totalMinsPrefix": "Всего",
+    "minUnit": "мин",
+    "hrUnit": "ч",
+    "elapsedSummary": "{h} ч {m} мин",
+    "elapsedZero": "0 мин",
+    "elapsedStartHint": "Старт",
+    "elapsedEndHint": "Финиш",
+    "bridgeTitle": "Шаги по 60 минут",
+    "readPrompt": "Который час показывают часы?",
+    "setPrompt": "Поставьте стрелки на время:",
+    "elapsedPrompt": "Сколько времени прошло?",
+    "hourLabel": "Часы",
+    "minuteLabel": "Мин",
+    "hoursDurLabel": "Часов",
+    "minsDurLabel": "Минут",
+    "check": "Проверить",
+    "nextQuestion": "Дальше",
+    "showHint": "Подсказка",
+    "retry": "Ещё раз",
+    "streak": "Серия",
+    "correctMsg": "Верно!",
+    "wrongReadMsg": "На часах {t}.",
+    "wrongSetMsg": "Пунктир показывает {t}.",
+    "wrongElapsedMsg": "Правильно: {h} ч {m} мин ({total} мин).",
+    "hintRead": "Сначала посмотрите на часовую стрелку.",
+    "hintSet": "Тяните минутную стрелку — часовая идёт следом.",
+    "hintElapsed": "Сначала дойдите до ближайшего ровного часа.",
+    "challengeBadge": "Общая задача",
+    "dismissChallenge": "Свободно",
+    "guideTitle": "Как пользоваться",
+    "guideDial": "Тяните **минутную стрелку**: часовая двигается с настоящим передаточным числом.",
+    "guideToggles": "Переключайте **шкалу 5 мин** и **12/24 ч**.",
+    "guideElapsed": "Задайте старт и финиш, чтобы увидеть **дугу времени**.",
+    "guideShare": "Кнопка **Поделиться** копирует ссылку с задачей.",
+    "guideSound": "Тиканье звучит только при вращении.",
+    "otherApps": "Другие инструменты TaiOne ↗",
+    "otherAppsAria": "Другие инструменты TaiOne (новая вкладка)",
+    "errorFallback": "Ошибка. Перезагрузите или сбросьте настройки.",
+    "resetSettings": "Сбросить",
+    "reloadPage": "Обновить",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "installApple": "В Safari нажмите **Поделиться** → **На экран Домой** → **Добавить**.",
+    "installAndroid": "В Chrome откройте **⋮**, выберите **Установить** или **Добавить на главный экран**.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "prefsTitle": "Настройки",
+    "toggleElapsedBar": "Показать шкалу прошедшего времени",
+    "hideElapsedBar": "Скрыть шкалу прошедшего времени",
+    "wrongReadTry": "Почти — посмотри ещё раз на часовую и минутную стрелки.",
+    "wrongSetPeriodMsg": "Стрелки на месте! Нажми AM/PM, чтобы сменить половину суток.",
+    "wrongSetTry": "Близко! Совмести стрелки с оранжевым пунктиром и проверь снова.",
+    "wrongElapsedLow": "Немного маловато — пересчитай шаги до целого часа.",
+    "wrongElapsedHigh": "Немного многовато — пересчитай шаги до целого часа."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Öğretici Saat",
+    "appSubtitle": "Bağlı akrep-yelkovan ve süre çubuğu",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "modeLabel": "Mod",
+    "modeDial": "Çevir",
+    "modeRead": "Oku",
+    "modeSet": "Ayarla",
+    "modeElapsed": "Süre",
+    "levelLabel": "Seviye",
+    "level1": "Tam / buçuk",
+    "level2": "5 dk",
+    "level3": "1 dk",
+    "am": "ÖÖ",
+    "pm": "ÖS",
+    "toggle24h": "24 sa",
+    "toggle12h": "12 sa",
+    "fiveMin": "5 dk halkası",
+    "sound": "Ses",
+    "share": "Paylaş",
+    "shareLinkCopied": "Bağlantı kopyalandı",
+    "shareFailed": "Aşağıdaki bağlantıyı kopyalayın",
+    "clockAria": "Etkileşimli saat. Yelkovanı sürükleyin.",
+    "hourHandAria": "Akrep",
+    "minuteHandAria": "Yelkovan",
+    "stepM1h": "−1 sa",
+    "stepM5m": "−5 dk",
+    "stepM1m": "−1 dk",
+    "stepP1m": "+1 dk",
+    "stepP5m": "+5 dk",
+    "stepP1h": "+1 sa",
+    "elapsedTitle": "Geçen Süre (60 tabanlı)",
+    "startLabel": "Başlangıç",
+    "endLabel": "Bitiş",
+    "setStart": "Başlangıç yap",
+    "setEnd": "Bitiş yap",
+    "playElapsed": "Oynat",
+    "stopElapsed": "Dur",
+    "crossDay": "Ertesi gün",
+    "totalMinsPrefix": "Toplam",
+    "minUnit": "dk",
+    "hrUnit": "sa",
+    "elapsedSummary": "{h} sa {m} dk",
+    "elapsedZero": "0 dk",
+    "elapsedStartHint": "Başlangıç",
+    "elapsedEndHint": "Bitiş",
+    "bridgeTitle": "60 tabanlı adımlar",
+    "readPrompt": "Saat kaçı gösteriyor?",
+    "setPrompt": "Saat kollarını şu zamana getir:",
+    "elapsedPrompt": "Ne kadar süre geçti?",
+    "hourLabel": "Saat",
+    "minuteLabel": "Dk",
+    "hoursDurLabel": "Saat",
+    "minsDurLabel": "Dakika",
+    "check": "Kontrol",
+    "nextQuestion": "Sonraki",
+    "showHint": "İpucu",
+    "retry": "Tekrar dene",
+    "streak": "Seri",
+    "correctMsg": "Doğru!",
+    "wrongReadMsg": "Saat {t} gösteriyor.",
+    "wrongSetMsg": "Kesikli kollar {t}.",
+    "wrongElapsedMsg": "Doğru süre: {h} sa {m} dk ({total} dk).",
+    "hintRead": "Önce akrebe sonra yelkovana bak.",
+    "hintSet": "Yelkovanı çevir, akrep de hareket eder.",
+    "hintElapsed": "Önce sonraki tam saate tamamla.",
+    "challengeBadge": "Paylaşılan soru",
+    "dismissChallenge": "Serbest mod",
+    "guideTitle": "Kullanım",
+    "guideDial": "**Yelkovanı** sürükleyin, akrep gerçek dişli oranıyla hareket eder.",
+    "guideToggles": "**5 dk halkası** ve **12/24 sa** görünümünü değiştirin.",
+    "guideElapsed": "Başlangıç ve bitiş seçerek **süre yayını** görün.",
+    "guideShare": "**Paylaş** ile soru bağlantısını kopyalayın.",
+    "guideSound": "Yalnızca kolları çevirirken ses çıkar.",
+    "otherApps": "TaiOne’ın diğer araçları ↗",
+    "otherAppsAria": "TaiOne’ın diğer araçları (yeni sekme)",
+    "errorFallback": "Hata oluştu. Yenileyin veya sıfırlayın.",
+    "resetSettings": "Sıfırla",
+    "reloadPage": "Yenile",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "installApple": "Safari’de **Paylaş** → **Ana Ekrana Ekle** → **Ekle**.",
+    "installAndroid": "Chrome’da **⋮** menüsünden **Yükle** veya **Ana ekrana ekle** seçin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "prefsTitle": "Tercihler",
+    "toggleElapsedBar": "Geçen süre çubuğunu göster",
+    "hideElapsedBar": "Geçen süre çubuğunu gizle",
+    "wrongReadTry": "Az kaldı — akrep ve yelkovanı tekrar kontrol et.",
+    "wrongSetPeriodMsg": "İbreler doğru! Günün dilimini değiştirmek için AM/PM düğmesine dokun.",
+    "wrongSetTry": "Çok yakın! Turuncu kesikli ibrelerle hizalayıp tekrar dene.",
+    "wrongElapsedLow": "Biraz kısa oldu — tam saate tamamlama adımlarını tekrar say.",
+    "wrongElapsedHigh": "Biraz uzun oldu — tam saate tamamlama adımlarını tekrar say."
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "ساعة التعلم",
+    "appSubtitle": "عقارب مترابطة وشريط المدة الزمنية",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "modeLabel": "الوضع",
+    "modeDial": "تحريك",
+    "modeRead": "قراءة",
+    "modeSet": "ضبط",
+    "modeElapsed": "المدة",
+    "levelLabel": "المستوى",
+    "level1": "ساعة ونصف",
+    "level2": "5 دقائق",
+    "level3": "دقيقة",
+    "am": "ص",
+    "pm": "م",
+    "toggle24h": "24 س",
+    "toggle12h": "12 س",
+    "fiveMin": "حلقة 5 د",
+    "sound": "الصوت",
+    "share": "مشاركة",
+    "shareLinkCopied": "تم نسخ الرابط",
+    "shareFailed": "انسخ الرابط أدناه",
+    "clockAria": "ساعة تفاعلية. اسحب عقرب الدقائق لتحريك العقربين معًا.",
+    "hourHandAria": "عقرب الساعات",
+    "minuteHandAria": "عقرب الدقائق",
+    "stepM1h": "−1 س",
+    "stepM5m": "−5 د",
+    "stepM1m": "−1 د",
+    "stepP1m": "+1 د",
+    "stepP5m": "+5 د",
+    "stepP1h": "+1 س",
+    "elapsedTitle": "شريط الوقت المنقضي (نظام 60)",
+    "startLabel": "البداية",
+    "endLabel": "النهاية",
+    "setStart": "تعيين كبداية",
+    "setEnd": "تعيين كنهاية",
+    "playElapsed": "تشغيل",
+    "stopElapsed": "إيقاف",
+    "crossDay": "اليوم التالي",
+    "totalMinsPrefix": "المجموع",
+    "minUnit": "د",
+    "hrUnit": "س",
+    "elapsedSummary": "{h} س {m} د",
+    "elapsedZero": "0 د",
+    "elapsedStartHint": "البداية",
+    "elapsedEndHint": "النهاية",
+    "bridgeTitle": "خطوات نظام 60",
+    "readPrompt": "كم الساعة على الميناء؟",
+    "setPrompt": "حرّك العقارب إلى:",
+    "elapsedPrompt": "كم الوقت المنقضي؟",
+    "hourLabel": "ساعة",
+    "minuteLabel": "دقيقة",
+    "hoursDurLabel": "ساعات",
+    "minsDurLabel": "دقائق",
+    "check": "تحقّق",
+    "nextQuestion": "التالي",
+    "showHint": "تلميح",
+    "retry": "حاول مجددًا",
+    "streak": "السلسلة",
+    "correctMsg": "أحسنت!",
+    "wrongReadMsg": "الساعة تشير إلى {t}.",
+    "wrongSetMsg": "الموقع المتقطع هو {t}.",
+    "wrongElapsedMsg": "المدة الصحيحة {h} س {m} د ({total} د).",
+    "hintRead": "انظر لعقرب الساعات أولًا ثم الدقائق.",
+    "hintSet": "اسحب عقرب الدقائق ليتحرك عقرب الساعات.",
+    "hintElapsed": "أكمل إلى الساعة الكاملة التالية أولًا.",
+    "challengeBadge": "سؤال مشترك",
+    "dismissChallenge": "وضع حر",
+    "guideTitle": "طريقة الاستخدام",
+    "guideDial": "اسحب **عقرب الدقائق** ليتحرك عقرب الساعات بنسبة **تروس حقيقية**.",
+    "guideToggles": "بدّل **حلقة 5 دقائق** ونظام **12/24 ساعة**.",
+    "guideElapsed": "حدّد البداية والنهاية لرسم **قوس المدة**.",
+    "guideShare": "استخدم **مشاركة** لنسخ رابط السؤال.",
+    "guideSound": "يعمل الصوت أثناء تحريك العقارب فقط.",
+    "otherApps": "المزيد من أدوات TaiOne ↗",
+    "otherAppsAria": "المزيد من أدوات TaiOne (تبويب جديد)",
+    "errorFallback": "حدث خطأ. أعد التحميل أو إعادة الضبط.",
+    "resetSettings": "إعادة ضبط",
+    "reloadPage": "إعادة تحميل",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "installApple": "في Safari اختر **مشاركة** ← **إضافة إلى الشاشة الرئيسية** ← **إضافة**.",
+    "installAndroid": "في Chrome افتح **⋮** واختر **تثبيت** أو **إضافة إلى الشاشة الرئيسية**.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "prefsTitle": "التفضيلات",
+    "toggleElapsedBar": "إظهار شريط الوقت المنقضي",
+    "hideElapsedBar": "إخفاء شريط الوقت المنقضي",
+    "wrongReadTry": "قريب جداً — تحقّق من عقرب الساعات وعقرب الدقائق مرة أخرى.",
+    "wrongSetPeriodMsg": "العقارب متطابقة! اضغط على صباحاً/مساءً لتبديل الفترة.",
+    "wrongSetTry": "قريب! طابق العقارب مع الخطوط البرتقالية المتقطعة وحاول مجدداً.",
+    "wrongElapsedLow": "أقل قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة.",
+    "wrongElapsedHigh": "أكثر قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "सीखने की घड़ी",
+    "appSubtitle": "जुड़ी हुई सुइयाँ और समय पट्टी",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "modeLabel": "मोड",
+    "modeDial": "घुमाएँ",
+    "modeRead": "पढ़ें",
+    "modeSet": "सेट करें",
+    "modeElapsed": "बीता समय",
+    "levelLabel": "स्तर",
+    "level1": "पूरे / आधे",
+    "level2": "5 मिनट",
+    "level3": "1 मिनट",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 घं.",
+    "toggle12h": "12 घं.",
+    "fiveMin": "5 मि. घेरा",
+    "sound": "ध्वनि",
+    "share": "साझा करें",
+    "shareLinkCopied": "लिंक कॉपी हो गया",
+    "shareFailed": "नीचे से लिंक कॉपी करें",
+    "clockAria": "इंटरैक्टिव घड़ी। मिनट की सुई घुमाएँ।",
+    "hourHandAria": "घंटे की सुई",
+    "minuteHandAria": "मिनट की सुई",
+    "stepM1h": "−1 घं.",
+    "stepM5m": "−5 मि.",
+    "stepM1m": "−1 मि.",
+    "stepP1m": "+1 मि.",
+    "stepP5m": "+5 मि.",
+    "stepP1h": "+1 घं.",
+    "elapsedTitle": "बीता समय पट्टी (60 आधारित)",
+    "startLabel": "शुरू",
+    "endLabel": "अंत",
+    "setStart": "शुरू सेट करें",
+    "setEnd": "अंत सेट करें",
+    "playElapsed": "चलाएँ",
+    "stopElapsed": "रोकें",
+    "crossDay": "अगला दिन",
+    "totalMinsPrefix": "कुल",
+    "minUnit": "मि.",
+    "hrUnit": "घं.",
+    "elapsedSummary": "{h} घं. {m} मि.",
+    "elapsedZero": "0 मि.",
+    "elapsedStartHint": "शुरू",
+    "elapsedEndHint": "अंत",
+    "bridgeTitle": "60-आधारित चरण",
+    "readPrompt": "घड़ी में क्या समय है?",
+    "setPrompt": "सुइयों को इस समय पर रखें:",
+    "elapsedPrompt": "कितना समय बीता?",
+    "hourLabel": "घंटे",
+    "minuteLabel": "मिनट",
+    "hoursDurLabel": "घंटे",
+    "minsDurLabel": "मिनट",
+    "check": "जाँचें",
+    "nextQuestion": "अगला",
+    "showHint": "संकेत",
+    "retry": "फिर से",
+    "streak": "लगातार सही",
+    "correctMsg": "शाबाश!",
+    "wrongReadMsg": "घड़ी में {t} है।",
+    "wrongSetMsg": "डैश सुइयाँ {t} दिखाती हैं।",
+    "wrongElapsedMsg": "सही समय: {h} घं. {m} मि. ({total} मि.)।",
+    "hintRead": "पहले घंटे की सुई देखें, फिर मिनट।",
+    "hintSet": "मिनट की सुई खींचने पर घंटे की सुई साथ चलेगी।",
+    "hintElapsed": "पहले अगले पूरे घंटे तक गिनें।",
+    "challengeBadge": "साझा प्रश्न",
+    "dismissChallenge": "फ्री मोड",
+    "guideTitle": "कैसे उपयोग करें",
+    "guideDial": "**मिनट की सुई** खींचने पर घंटे की सुई असली गियर अनुपात में चलेगी।",
+    "guideToggles": "**5 मिनट घेरा** और **12/24 घंटे** बदलें।",
+    "guideElapsed": "शुरू और अंत चुनकर **समय चाप** देखें।",
+    "guideShare": "**साझा करें** से लिंक कॉपी करें।",
+    "guideSound": "सिर्फ घुमाते समय टिक ध्वनि बजती है।",
+    "otherApps": "TaiOne के अन्य टूल ↗",
+    "otherAppsAria": "TaiOne के अन्य टूल (नए टैब में)",
+    "errorFallback": "कुछ गलत हुआ। रीलोड या रीसेट करें।",
+    "resetSettings": "रीसेट",
+    "reloadPage": "रीलोड",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "installApple": "Safari में **शेयर करें** → **होम स्क्रीन पर जोड़ें** → **जोड़ें**।",
+    "installAndroid": "Chrome में **⋮** खोलें और **इंस्टॉल करें** चुनें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "prefsTitle": "पसंद",
+    "toggleElapsedBar": "बीता समय पट्टी दिखाएँ",
+    "hideElapsedBar": "बीता समय पट्टी छिपाएँ",
+    "wrongReadTry": "थोड़ा चूक गए — घंटे और मिनट की सुई फिर से देखें।",
+    "wrongSetPeriodMsg": "सुइयाँ सही हैं! सुबह/शाम बदलने के लिए AM/PM दबाएँ।",
+    "wrongSetTry": "करीब हैं! नारंगी डैश सुइयों से मिलाएँ और फिर जाँचें।",
+    "wrongElapsedLow": "थोड़ा कम है — पूरे घंटे तक के चरण फिर से गिनें।",
+    "wrongElapsedHigh": "थोड़ा ज़्यादा है — पूरे घंटे तक के चरण फिर से गिनें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "শেখার ঘড়ি",
+    "appSubtitle": "যুক্ত কাঁটা ও সময়ের রেখা",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "modeLabel": "মোড",
+    "modeDial": "ঘোরান",
+    "modeRead": "পড়ুন",
+    "modeSet": "মিলান",
+    "modeElapsed": "সময়কাল",
+    "levelLabel": "স্তর",
+    "level1": "পূর্ণ/আধা",
+    "level2": "৫ মিনিট",
+    "level3": "১ মিনিট",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 ঘঃ",
+    "toggle12h": "12 ঘঃ",
+    "fiveMin": "৫ মিঃ বলয়",
+    "sound": "শব্দ",
+    "share": "শেয়ার",
+    "shareLinkCopied": "লিংক কপি হয়েছে",
+    "shareFailed": "নিচে থেকে কপি করুন",
+    "clockAria": "ইন্টারেক্টিভ ঘড়ি। মিনিটের কাঁটা ঘোরান।",
+    "hourHandAria": "ঘণ্টার কাঁটা",
+    "minuteHandAria": "মিনিটের কাঁটা",
+    "stepM1h": "−1 ঘঃ",
+    "stepM5m": "−5 মিঃ",
+    "stepM1m": "−1 মিঃ",
+    "stepP1m": "+1 মিঃ",
+    "stepP5m": "+5 মিঃ",
+    "stepP1h": "+1 ঘঃ",
+    "elapsedTitle": "অতিবাহিত সময় (৬০-ভিত্তিক)",
+    "startLabel": "শুরু",
+    "endLabel": "শেষ",
+    "setStart": "শুরু হিসেবে নিন",
+    "setEnd": "শেষ হিসেবে নিন",
+    "playElapsed": "চালান",
+    "stopElapsed": "থামুন",
+    "crossDay": "পরের দিন",
+    "totalMinsPrefix": "মোট",
+    "minUnit": "মিঃ",
+    "hrUnit": "ঘঃ",
+    "elapsedSummary": "{h} ঘঃ {m} মিঃ",
+    "elapsedZero": "0 মিঃ",
+    "elapsedStartHint": "শুরু",
+    "elapsedEndHint": "শেষ",
+    "bridgeTitle": "৬০-ভিত্তিক ধাপ",
+    "readPrompt": "ঘড়িতে এখন কটা বাজে?",
+    "setPrompt": "কাঁটাগুলো এই সময়ে নিন:",
+    "elapsedPrompt": "কত সময় কেটেছে?",
+    "hourLabel": "ঘণ্টা",
+    "minuteLabel": "মিনিট",
+    "hoursDurLabel": "ঘণ্টা",
+    "minsDurLabel": "মিনিট",
+    "check": "যাচাই",
+    "nextQuestion": "পরবর্তী",
+    "showHint": "ইঙ্গিত",
+    "retry": "আবার",
+    "streak": "ধারাবাহিক",
+    "correctMsg": "সঠিক!",
+    "wrongReadMsg": "ঘড়িতে সময় {t}।",
+    "wrongSetMsg": "ড্যাশ কাঁটা দেখাচ্ছে {t}।",
+    "wrongElapsedMsg": "সঠিক সময়: {h} ঘঃ {m} মিঃ ({total} মিঃ)।",
+    "hintRead": "আগে ঘণ্টার কাঁটা দেখুন।",
+    "hintSet": "মিনিটের কাঁটা ঘোরালে ঘণ্টাও ঘুরবে।",
+    "hintElapsed": "আগে পরের পূর্ণ ঘণ্টা পর্যন্ত গুনুন।",
+    "challengeBadge": "শেয়ার করা প্রশ্ন",
+    "dismissChallenge": "মুক্ত মোড",
+    "guideTitle": "ব্যবহারবিধি",
+    "guideDial": "**মিনিটের কাঁটা** টানলে ঘণ্টার কাঁটা আসল গিয়ার অনুপাতে ঘুরবে।",
+    "guideToggles": "**৫ মিনিটের বলয়** ও **12/24 ঘণ্টা** বদলান।",
+    "guideElapsed": "শুরু ও শেষ বেছে **সময়ের বৃত্তচাপ** দেখুন।",
+    "guideShare": "**শেয়ার** চেপে লিংক কপি করুন।",
+    "guideSound": "শুধু ঘোরানোর সময় শব্দ হয়।",
+    "otherApps": "TaiOne-এর আরও টুল ↗",
+    "otherAppsAria": "TaiOne-এর আরও টুল (নতুন ট্যাবে)",
+    "errorFallback": "ত্রুটি হয়েছে। রিলোড বা রিসেট করুন।",
+    "resetSettings": "রিসেট",
+    "reloadPage": "রিলোড",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "installApple": "Safari-তে **শেয়ার** → **হোম স্ক্রিনে যোগ করুন** → **যোগ করুন**।",
+    "installAndroid": "Chrome-এ **⋮** খুলে **ইনস্টল করুন** বেছে নিন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "prefsTitle": "পছন্দ",
+    "toggleElapsedBar": "অতিবাহিত সময়ের বার দেখান",
+    "hideElapsedBar": "অতিবাহিত সময়ের বার লুকান",
+    "wrongReadTry": "কাছাকাছি — ঘন্টা ও মিনিটের কাঁটা আবার দেখুন।",
+    "wrongSetPeriodMsg": "কাঁটা মিলেছে! সকাল/বিকাল বদলাতে AM/PM চাপুন।",
+    "wrongSetTry": "কাছাকাছি! কমলা ড্যাশ কাঁটার সাথে মিলিয়ে আবার চেষ্টা করুন।",
+    "wrongElapsedLow": "একটু কম হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।",
+    "wrongElapsedHigh": "একটু বেশি হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Jam Belajar",
+    "appSubtitle": "Jarum terhubung & bilah waktu",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "modeLabel": "Mode",
+    "modeDial": "Putar",
+    "modeRead": "Baca",
+    "modeSet": "Atur",
+    "modeElapsed": "Durasi",
+    "levelLabel": "Tingkat",
+    "level1": "Jam & setengah",
+    "level2": "Per 5 menit",
+    "level3": "Per 1 menit",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 jam",
+    "toggle12h": "12 jam",
+    "fiveMin": "Skala 5m",
+    "sound": "Suara",
+    "share": "Bagikan",
+    "shareLinkCopied": "Tautan disalin",
+    "shareFailed": "Salin tautan di bawah",
+    "clockAria": "Jam interaktif. Seret jarum menit.",
+    "hourHandAria": "Jarum jam",
+    "minuteHandAria": "Jarum menit",
+    "stepM1h": "−1 j",
+    "stepM5m": "−5 m",
+    "stepM1m": "−1 m",
+    "stepP1m": "+1 m",
+    "stepP5m": "+5 m",
+    "stepP1h": "+1 j",
+    "elapsedTitle": "Waktu berlalu (basis 60)",
+    "startLabel": "Mulai",
+    "endLabel": "Selesai",
+    "setStart": "Setel mulai",
+    "setEnd": "Setel selesai",
+    "playElapsed": "Putar",
+    "stopElapsed": "Berhenti",
+    "crossDay": "Hari esok",
+    "totalMinsPrefix": "Total",
+    "minUnit": "mnt",
+    "hrUnit": "j",
+    "elapsedSummary": "{h} j {m} mnt",
+    "elapsedZero": "0 mnt",
+    "elapsedStartHint": "Mulai",
+    "elapsedEndHint": "Selesai",
+    "bridgeTitle": "Langkah basis 60",
+    "readPrompt": "Jam berapa sekarang?",
+    "setPrompt": "Putar jarum ke waktu:",
+    "elapsedPrompt": "Berapa lama waktu berlalu?",
+    "hourLabel": "Jam",
+    "minuteLabel": "Menit",
+    "hoursDurLabel": "Jam",
+    "minsDurLabel": "Menit",
+    "check": "Periksa",
+    "nextQuestion": "Berikutnya",
+    "showHint": "Petunjuk",
+    "retry": "Coba lagi",
+    "streak": "Beruntun",
+    "correctMsg": "Benar!",
+    "wrongReadMsg": "Jam menunjukkan {t}.",
+    "wrongSetMsg": "Garis putus-putus: {t}.",
+    "wrongElapsedMsg": "Seharusnya {h} j {m} mnt ({total} mnt).",
+    "hintRead": "Lihat jarum jam dulu, lalu menit.",
+    "hintSet": "Seret jarum menit agar jarum jam ikut bergerak.",
+    "hintElapsed": "Hitung ke jam bulat berikutnya dulu.",
+    "challengeBadge": "Soal bersama",
+    "dismissChallenge": "Mode bebas",
+    "guideTitle": "Cara pakai",
+    "guideDial": "Seret **jarum menit**: jarum jam ikut bergerak sesuai **rasio roda gigi**.",
+    "guideToggles": "Aktifkan **skala 5 menit** dan pilih **12/24 jam**.",
+    "guideElapsed": "Atur mulai dan selesai untuk melihat **busur durasi**.",
+    "guideShare": "Tekan **Bagikan** untuk menyalin tautan soal.",
+    "guideSound": "Suara hanya aktif saat jarum diputar.",
+    "otherApps": "Alat lain dari TaiOne ↗",
+    "otherAppsAria": "Alat lain dari TaiOne (tab baru)",
+    "errorFallback": "Terjadi kesalahan. Muat ulang atau atur ulang.",
+    "resetSettings": "Atur ulang",
+    "reloadPage": "Muat ulang",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "installApple": "Di Safari, ketuk **Bagikan** → **Tambah ke Layar Utama** → **Tambah**.",
+    "installAndroid": "Di Chrome, buka **⋮**, pilih **Instal** atau **Tambahkan ke layar utama**.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "prefsTitle": "Preferensi",
+    "toggleElapsedBar": "Tampilkan bilah waktu berlalu",
+    "hideElapsedBar": "Sembunyikan bilah waktu berlalu",
+    "wrongReadTry": "Hampir tepat — periksa lagi jarum jam dan jarum menit.",
+    "wrongSetPeriodMsg": "Jarum sudah pas! Ketuk AM/PM untuk mengganti waktu siang/malam.",
+    "wrongSetTry": "Dekat! Sejajarkan dengan jarum putus-putus oranye lalu cek lagi.",
+    "wrongElapsedLow": "Sedikit terlalu singkat — coba hitung lagi langkah ke jam penuh.",
+    "wrongElapsedHigh": "Sedikit terlalu lama — coba hitung lagi langkah ke jam penuh."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Đồng hồ học tập",
+    "appSubtitle": "Kim đồng hồ khớp bánh răng & thanh thời gian",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "modeLabel": "Chế độ",
+    "modeDial": "Xoay kim",
+    "modeRead": "Đọc giờ",
+    "modeSet": "Chỉnh kim",
+    "modeElapsed": "Khoảng tg",
+    "levelLabel": "Mức độ",
+    "level1": "Chẵn & rưỡi",
+    "level2": "Mỗi 5 phút",
+    "level3": "Mỗi 1 phút",
+    "am": "SA",
+    "pm": "CH",
+    "toggle24h": "24 giờ",
+    "toggle12h": "12 giờ",
+    "fiveMin": "Vòng 5 ph",
+    "sound": "Âm thanh",
+    "share": "Chia sẻ",
+    "shareLinkCopied": "Đã sao chép liên kết",
+    "shareFailed": "Sao chép liên kết bên dưới",
+    "clockAria": "Đồng hồ tương tác. Kéo kim phút để quay cả hai kim.",
+    "hourHandAria": "Kim giờ",
+    "minuteHandAria": "Kim phút",
+    "stepM1h": "−1 g",
+    "stepM5m": "−5 p",
+    "stepM1m": "−1 p",
+    "stepP1m": "+1 p",
+    "stepP5m": "+5 p",
+    "stepP1h": "+1 g",
+    "elapsedTitle": "Thanh thời gian trôi qua (cơ số 60)",
+    "startLabel": "Bắt đầu",
+    "endLabel": "Kết thúc",
+    "setStart": "Đặt bắt đầu",
+    "setEnd": "Đặt kết thúc",
+    "playElapsed": "Chạy",
+    "stopElapsed": "Dừng",
+    "crossDay": "Ngày sau",
+    "totalMinsPrefix": "Tổng",
+    "minUnit": "ph",
+    "hrUnit": "g",
+    "elapsedSummary": "{h} g {m} ph",
+    "elapsedZero": "0 ph",
+    "elapsedStartHint": "Bắt đầu",
+    "elapsedEndHint": "Kết thúc",
+    "bridgeTitle": "Bước tính cơ số 60",
+    "readPrompt": "Đồng hồ chỉ mấy giờ?",
+    "setPrompt": "Hãy chỉnh kim về giờ:",
+    "elapsedPrompt": "Đã trôi qua bao lâu?",
+    "hourLabel": "Giờ",
+    "minuteLabel": "Phút",
+    "hoursDurLabel": "Giờ",
+    "minsDurLabel": "Phút",
+    "check": "Kiểm tra",
+    "nextQuestion": "Tiếp theo",
+    "showHint": "Gợi ý",
+    "retry": "Thử lại",
+    "streak": "Liên tiếp",
+    "correctMsg": "Chính xác!",
+    "wrongReadMsg": "Đồng hồ chỉ {t}.",
+    "wrongSetMsg": "Nét đứt là {t}.",
+    "wrongElapsedMsg": "Đáp án: {h} g {m} ph ({total} ph).",
+    "hintRead": "Xem kim giờ trước, rồi đến kim phút.",
+    "hintSet": "Kéo kim phút để kim giờ quay theo.",
+    "hintElapsed": "Tính đến giờ tròn tiếp theo trước.",
+    "challengeBadge": "Câu hỏi chia sẻ",
+    "dismissChallenge": "Tự do",
+    "guideTitle": "Cách dùng",
+    "guideDial": "Kéo **kim phút**: kim giờ tự quay theo **tỉ lệ bánh răng** thật.",
+    "guideToggles": "Bật **vòng 5 phút** và đổi **12/24 giờ**.",
+    "guideElapsed": "Chọn bắt đầu và kết thúc để xem **cung thời gian**.",
+    "guideShare": "Nhấn **Chia sẻ** để sao chép liên kết câu hỏi.",
+    "guideSound": "Âm tích tắc chỉ phát khi quay kim.",
+    "otherApps": "Công cụ khác của TaiOne ↗",
+    "otherAppsAria": "Công cụ khác của TaiOne (thẻ mới)",
+    "errorFallback": "Có lỗi xảy ra. Tải lại hoặc đặt lại.",
+    "resetSettings": "Đặt lại",
+    "reloadPage": "Tải lại",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "installApple": "Trong Safari, chạm **Chia sẻ** → **Thêm vào MH chính** → **Thêm**.",
+    "installAndroid": "Trong Chrome, mở **⋮**, chọn **Cài đặt** hoặc **Thêm vào màn hình chính**.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "prefsTitle": "Tùy chọn",
+    "toggleElapsedBar": "Hiện thanh thời gian đã trôi qua",
+    "hideElapsedBar": "Ẩn thanh thời gian đã trôi qua",
+    "wrongReadTry": "Gần đúng rồi — hãy xem lại kim giờ và kim phút nhé.",
+    "wrongSetPeriodMsg": "Vị trí kim đã đúng! Hãy bấm Sáng/Chiều để đổi buổi.",
+    "wrongSetTry": "Gần rồi! Căn trùng kim nét đứt màu cam rồi kiểm tra lại nhé.",
+    "wrongElapsedLow": "Hơi ít một chút — thử đếm lại các bước tròn giờ nhé.",
+    "wrongElapsedHigh": "Hơi nhiều một chút — thử đếm lại các bước tròn giờ nhé."
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "นาฬิกาฝึกดูเวลา",
+    "appSubtitle": "เข็มเชื่อมเฟืองและแถบเวลาที่ผ่านไป",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "modeLabel": "โหมด",
+    "modeDial": "หมุน",
+    "modeRead": "อ่านเวลา",
+    "modeSet": "ตั้งเข็ม",
+    "modeElapsed": "เวลาผ่านไป",
+    "levelLabel": "ระดับ",
+    "level1": "เต็ม/ครึ่ง",
+    "level2": "ทุก 5 นาที",
+    "level3": "ทุก 1 นาที",
+    "am": "AM",
+    "pm": "PM",
+    "toggle24h": "24 ชม.",
+    "toggle12h": "12 ชม.",
+    "fiveMin": "วง 5 นาที",
+    "sound": "เสียง",
+    "share": "แชร์",
+    "shareLinkCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "คัดลอกลิงก์ด้านล่าง",
+    "clockAria": "นาฬิกาโต้ตอบ ลากเข็มนาทีเพื่อหมุนทั้งสองเข็ม",
+    "hourHandAria": "เข็มชั่วโมง",
+    "minuteHandAria": "เข็มนาที",
+    "stepM1h": "−1 ชม.",
+    "stepM5m": "−5 น.",
+    "stepM1m": "−1 น.",
+    "stepP1m": "+1 น.",
+    "stepP5m": "+5 น.",
+    "stepP1h": "+1 ชม.",
+    "elapsedTitle": "แถบเวลาที่ผ่านไป (ฐาน 60)",
+    "startLabel": "เริ่ม",
+    "endLabel": "สิ้นสุด",
+    "setStart": "ตั้งเป็นเวลาเริ่ม",
+    "setEnd": "ตั้งเป็นเวลาสิ้นสุด",
+    "playElapsed": "เล่น",
+    "stopElapsed": "หยุด",
+    "crossDay": "วันถัดไป",
+    "totalMinsPrefix": "รวม",
+    "minUnit": "น.",
+    "hrUnit": "ชม.",
+    "elapsedSummary": "{h} ชม. {m} น.",
+    "elapsedZero": "0 น.",
+    "elapsedStartHint": "เริ่ม",
+    "elapsedEndHint": "สิ้นสุด",
+    "bridgeTitle": "ขั้นตอนฐาน 60",
+    "readPrompt": "นาฬิกาแสดงเวลากี่โมง?",
+    "setPrompt": "หมุนเข็มไปที่เวลานี้:",
+    "elapsedPrompt": "เวลาผ่านไปเท่าไร?",
+    "hourLabel": "ชม.",
+    "minuteLabel": "นาที",
+    "hoursDurLabel": "ชั่วโมง",
+    "minsDurLabel": "นาที",
+    "check": "ตรวจ",
+    "nextQuestion": "ถัดไป",
+    "showHint": "คำใบ้",
+    "retry": "ลองอีก",
+    "streak": "ถูกติดกัน",
+    "correctMsg": "ถูกต้อง!",
+    "wrongReadMsg": "นาฬิกาแสดง {t}",
+    "wrongSetMsg": "เส้นประคือ {t}",
+    "wrongElapsedMsg": "คำตอบคือ {h} ชม. {m} น. ({total} น.)",
+    "hintRead": "ดูเข็มชั่วโมงก่อนแล้วจึงนับนาที",
+    "hintSet": "ลากเข็มนาทีเพื่อให้เข็มชั่วโมงขยับตาม",
+    "hintElapsed": "นับไปจนถึงชั่วโมงเต็มถัดไปก่อน",
+    "challengeBadge": "โจทย์ที่แชร์",
+    "dismissChallenge": "โหมดอิสระ",
+    "guideTitle": "วิธีใช้",
+    "guideDial": "ลาก**เข็มนาที** เข็มชั่วโมงจะหมุนตาม**สัดส่วนเฟืองจริง**",
+    "guideToggles": "เปิด/ปิด**วง 5 นาที** และสลับ **12/24 ชม.**",
+    "guideElapsed": "กำหนดเริ่มและสิ้นสุดเพื่อดู**ส่วนโค้งเวลา**",
+    "guideShare": "กด**แชร์**เพื่อคัดลอกลิงก์โจทย์",
+    "guideSound": "เสียงจะดังเฉพาะตอนหมุนเข็ม",
+    "otherApps": "เครื่องมืออื่นของ TaiOne ↗",
+    "otherAppsAria": "เครื่องมืออื่นของ TaiOne (แท็บใหม่)",
+    "errorFallback": "เกิดข้อผิดพลาด โหลดใหม่หรือรีเซ็ตได้",
+    "resetSettings": "รีเซ็ต",
+    "reloadPage": "โหลดใหม่",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "installApple": "ใน Safari แตะ**แชร์** → **เพิ่มไปยังหน้าจอโฮม** → **เพิ่ม**",
+    "installAndroid": "ใน Chrome เปิด **⋮** เลือก**ติดตั้ง**หรือ**เพิ่มลงในหน้าจอหลัก**",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "prefsTitle": "การตั้งค่า",
+    "toggleElapsedBar": "แสดงแถบเวลาที่ผ่านไป",
+    "hideElapsedBar": "ซ่อนแถบเวลาที่ผ่านไป",
+    "wrongReadTry": "ใกล้แล้ว — ลองดูเข็มสั้นและเข็มยาวอีกครั้งนะ",
+    "wrongSetPeriodMsg": "ตำแหน่งเข็มตรงแล้ว! แตะ AM/PM เพื่อสลับช่วงเวลา",
+    "wrongSetTry": "ใกล้เคียง! ลองหมุนให้ตรงเข็มประสีส้มแล้วตรวจอีกครั้ง",
+    "wrongElapsedLow": "น้อยไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง",
+    "wrongElapsedHigh": "มากไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure gear-coupled clock math, elapsed time breakdown, URL hash codec, and quiz generator.
+// Usable in both browser (global TimeDialEngine) and Node.js tests (module.exports).
+(function (root) {
+  const MINUTES_PER_HOUR = 60;
+  const MINUTES_PER_DAY = 1440;
+  const MINUTES_PER_HALF_DAY = 720;
+  const MODES = Object.freeze(['dial', 'read', 'set', 'elapsed']);
+  const LEVELS = Object.freeze([1, 2, 3]);
+
+  function normDay(totalMinutes) {
+    const n = Math.round(Number(totalMinutes));
+    if (!Number.isFinite(n)) return 0;
+    return ((n % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  }
+
+  function splitTime(totalMinutes) {
+    const t = normDay(totalMinutes);
+    const hour24 = Math.floor(t / MINUTES_PER_HOUR);
+    const minute = t % MINUTES_PER_HOUR;
+    const isPM = hour24 >= 12;
+    const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+    return { total: t, hour24, hour12, minute, isPM };
+  }
+
+  function pad2(n) {
+    return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+  }
+
+  function formatClock(totalMinutes, use24h) {
+    const { hour24, hour12, minute } = splitTime(totalMinutes);
+    return `${pad2(use24h ? hour24 : hour12)}:${pad2(minute)}`;
+  }
+
+  // Exact mechanical gear ratio: minute hand rotates 6 deg/min, hour hand rotates 0.5 deg/min.
+  function handAngles(totalMinutes) {
+    const t = normDay(totalMinutes);
+    const minuteAngle = (t % MINUTES_PER_HOUR) * 6;
+    const hourAngle = (t % MINUTES_PER_HALF_DAY) * 0.5;
+    return { minuteAngle, hourAngle };
+  }
+
+  function pointerToAngle(dx, dy) {
+    let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    if (deg < 0) deg += 360;
+    return deg;
+  }
+
+  // Shortest signed angular difference in (-180, 180]
+  function signedAngleDelta(fromDeg, toDeg) {
+    let diff = ((toDeg - fromDeg + 540) % 360) - 180;
+    if (diff === -180) diff = 180;
+    return diff;
+  }
+
+  // Continuous dragging of the minute hand advances or rewinds total minutes smoothly across 12 o'clock.
+  function dragMinuteStep(currentTotal, prevAngleDeg, nextAngleDeg) {
+    const dDeg = signedAngleDelta(prevAngleDeg, nextAngleDeg);
+    return currentTotal + dDeg / 6;
+  }
+
+  // Continuous dragging of the hour hand adjusts the hour while keeping minute precision proportional (or snapped).
+  function dragHourStep(currentTotal, prevAngleDeg, nextAngleDeg) {
+    const dDeg = signedAngleDelta(prevAngleDeg, nextAngleDeg);
+    return currentTotal + dDeg * 2;
+  }
+
+  // Elapsed minutes moving forward clockwise from start to end (0..1439).
+  function elapsedInfo(startMin, endMin) {
+    const start = normDay(startMin);
+    const end = normDay(endMin);
+    const crossesMidnight = end < start;
+    const totalMinutes = end >= start ? end - start : MINUTES_PER_DAY - start + end;
+    const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
+    const minutes = totalMinutes % MINUTES_PER_HOUR;
+    const fullTurns = Math.floor(totalMinutes / MINUTES_PER_HALF_DAY);
+    const remainderMin = totalMinutes % MINUTES_PER_HALF_DAY;
+
+    // Build 60-base bridge steps (friendly for Grade 3-4 elapsed time teaching).
+    const steps = [];
+    if (totalMinutes > 0) {
+      let cursor = start;
+      let left = totalMinutes;
+      const startMod = cursor % MINUTES_PER_HOUR;
+      if (startMod !== 0 && left > 0) {
+        const toHour = Math.min(left, MINUTES_PER_HOUR - startMod);
+        const next = normDay(cursor + toHour);
+        steps.push({ from: cursor, to: next, deltaMin: toHour, kind: 'minute' });
+        cursor = next;
+        left -= toHour;
+      }
+      if (left >= MINUTES_PER_HOUR) {
+        const wholeHours = Math.floor(left / MINUTES_PER_HOUR);
+        const hDelta = wholeHours * MINUTES_PER_HOUR;
+        const next = normDay(cursor + hDelta);
+        steps.push({ from: cursor, to: next, deltaMin: hDelta, deltaHours: wholeHours, kind: 'hour' });
+        cursor = next;
+        left -= hDelta;
+      }
+      if (left > 0) {
+        const next = normDay(cursor + left);
+        steps.push({ from: cursor, to: next, deltaMin: left, kind: 'minute' });
+      }
+    }
+
+    return {
+      start,
+      end,
+      totalMinutes,
+      hours,
+      minutes,
+      crossesMidnight,
+      fullTurns,
+      remainderMin,
+      steps
+    };
+  }
+
+  // Convert clockwise angle (0 = 12 o'clock) to SVG cartesian point.
+  function polarPoint(cx, cy, r, angleDeg) {
+    const rad = (angleDeg * Math.PI) / 180;
+    return {
+      x: Number((cx + Math.sin(rad) * r).toFixed(3)),
+      y: Number((cy - Math.cos(rad) * r).toFixed(3))
+    };
+  }
+
+  // SVG arc path for a clockwise sweep from startAngleDeg by sweepDeg (0..359.99).
+  function describeSectorPath(cx, cy, innerR, outerR, startAngleDeg, sweepDeg) {
+    const sweep = Math.max(0, Math.min(359.95, sweepDeg));
+    if (sweep <= 0.1) return '';
+    const endAngleDeg = startAngleDeg + sweep;
+    const largeArc = sweep > 180 ? 1 : 0;
+    const p1 = polarPoint(cx, cy, outerR, startAngleDeg);
+    const p2 = polarPoint(cx, cy, outerR, endAngleDeg);
+    const p3 = polarPoint(cx, cy, innerR, endAngleDeg);
+    const p4 = polarPoint(cx, cy, innerR, startAngleDeg);
+    return [
+      `M ${p1.x} ${p1.y}`,
+      `A ${outerR} ${outerR} 0 ${largeArc} 1 ${p2.x} ${p2.y}`,
+      `L ${p3.x} ${p3.y}`,
+      `A ${innerR} ${innerR} 0 ${largeArc} 0 ${p4.x} ${p4.y}`,
+      'Z'
+    ].join(' ');
+  }
+
+  // Full 360-degree ring path when elapsed time spans 60 minutes or more (or 12+ hours).
+  function describeRingPath(cx, cy, innerR, outerR) {
+    return [
+      `M ${cx} ${cy - outerR}`,
+      `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy + outerR}`,
+      `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy - outerR}`,
+      `M ${cx} ${cy - innerR}`,
+      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy + innerR}`,
+      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy - innerR}`,
+      'Z'
+    ].join(' ');
+  }
+
+  // Simple deterministic PRNG fallback support for reproducible quizzes/tests.
+  function pickInt(min, max, rng) {
+    const r = typeof rng === 'function' ? rng() : Math.random();
+    return min + Math.floor(Math.max(0, Math.min(0.999999, r)) * (max - min + 1));
+  }
+
+  function stepForLevel(level) {
+    if (level === 1) return 30; // Grade 1: o'clock & half-hour
+    if (level === 2) return 5;  // Grade 2: 5-minute intervals
+    return 1;                   // Grade 3+: exact minute
+  }
+
+  function generateQuestion(mode, level, use24h, rng, avoidTotal) {
+    const lv = LEVELS.includes(Number(level)) ? Number(level) : 2;
+    const step = stepForLevel(lv);
+
+    if (mode === 'elapsed') {
+      const startStep = lv === 1 ? 30 : lv === 2 ? 15 : 5;
+      const startMin = pickInt(0, Math.floor(MINUTES_PER_DAY / startStep) - 1, rng) * startStep;
+      const durCandidates = lv === 1
+        ? [30, 60, 90, 120, 150, 180]
+        : lv === 2
+          ? [15, 20, 25, 30, 35, 40, 45, 50, 65, 75, 80, 95, 105, 110, 135, 150]
+          : null;
+      let dur;
+      if (durCandidates) {
+        dur = durCandidates[pickInt(0, durCandidates.length - 1, rng)];
+      } else {
+        const hrs = pickInt(0, 4, rng);
+        const mins = pickInt(1, 59, rng);
+        dur = Math.max(12, hrs * 60 + mins);
+      }
+      const endMin = normDay(startMin + dur);
+      return { mode: 'elapsed', level: lv, start: startMin, end: endMin, target: dur };
+    }
+
+    let total = 0;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const h = use24h ? pickInt(0, 23, rng) : pickInt(6, 21, rng);
+      const m = pickInt(0, Math.floor(59 / step), rng) * step;
+      total = normDay(h * 60 + m);
+      if (avoidTotal == null || normDay(avoidTotal) !== total) break;
+    }
+    return { mode: mode === 'set' ? 'set' : 'read', level: lv, target: total };
+  }
+
+  // Validate an answer in 'read' or 'set' mode.
+  // In 12h mode, accept matching clock face position (modulo 720) so kids aren't penalized for AM/PM ambiguity.
+  function checkTimeAnswer(actualTotal, targetTotal, use24h) {
+    const a = normDay(actualTotal);
+    const t = normDay(targetTotal);
+    if (use24h) return a === t;
+    return (a % MINUTES_PER_HALF_DAY) === (t % MINUTES_PER_HALF_DAY);
+  }
+
+  function checkElapsedAnswer(hours, minutes, targetDurationMin) {
+    const h = Number(hours);
+    const m = Number(minutes);
+    if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) return false;
+    return h * 60 + m === targetDurationMin;
+  }
+
+  // URL Hash serialization & safe strict allowlist parser.
+  function parseHash(hashStr) {
+    const clean = String(hashStr || '').replace(/^#/, '');
+    if (!clean) return null;
+    const params = new URLSearchParams(clean);
+    const out = {};
+    const mode = params.get('mode');
+    if (mode && MODES.includes(mode)) out.mode = mode;
+
+    const parseMin = key => {
+      if (!params.has(key)) return undefined;
+      const raw = params.get(key);
+      if (!/^-?\d{1,5}$/.test(raw || '')) return undefined;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || n >= MINUTES_PER_DAY) return undefined;
+      return n;
+    };
+
+    const t = parseMin('t');
+    const start = parseMin('start');
+    const end = parseMin('end');
+    if (t !== undefined) out.time = t;
+    if (start !== undefined) out.start = start;
+    if (end !== undefined) out.end = end;
+
+    if (params.get('h24') === '1') out.use24h = true;
+    else if (params.get('h24') === '0') out.use24h = false;
+
+    if (params.get('ticks') === '1') out.showFiveTicks = true;
+    else if (params.get('ticks') === '0') out.showFiveTicks = false;
+
+    if (params.get('level') && ['1', '2', '3'].includes(params.get('level'))) {
+      out.level = Number(params.get('level'));
+    }
+
+    if (params.get('q') === '1') out.isChallenge = true;
+
+    return Object.keys(out).length ? out : null;
+  }
+
+  function buildHash(state) {
+    const p = new URLSearchParams();
+    p.set('mode', MODES.includes(state.mode) ? state.mode : 'dial');
+    p.set('h24', state.use24h ? '1' : '0');
+    p.set('ticks', state.showFiveTicks ? '1' : '0');
+    p.set('level', String(LEVELS.includes(Number(state.level)) ? Number(state.level) : 2));
+    if (state.mode === 'elapsed') {
+      p.set('start', String(normDay(state.start)));
+      p.set('end', String(normDay(state.end)));
+      p.set('q', '1');
+    } else if (state.mode === 'read' || state.mode === 'set') {
+      p.set('t', String(normDay(state.target !== undefined ? state.target : state.time)));
+      p.set('q', '1');
+    } else {
+      p.set('t', String(normDay(state.time)));
+      p.set('start', String(normDay(state.start)));
+      p.set('end', String(normDay(state.end)));
+    }
+    return '#' + p.toString();
+  }
+
+  const api = {
+    MINUTES_PER_HOUR,
+    MINUTES_PER_DAY,
+    MINUTES_PER_HALF_DAY,
+    MODES,
+    LEVELS,
+    normDay,
+    splitTime,
+    pad2,
+    formatClock,
+    handAngles,
+    pointerToAngle,
+    signedAngleDelta,
+    dragMinuteStep,
+    dragHourStep,
+    elapsedInfo,
+    polarPoint,
+    describeSectorPath,
+    describeRingPath,
+    stepForLevel,
+    generateQuestion,
+    checkTimeAnswer,
+    checkElapsedAnswer,
+    parseHash,
+    buildHash
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.TimeDialEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+'use strict';
+
+(() => {
+  const E = window.TimeDialEngine;
+  const el = id => document.getElementById(id);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const STORAGE_KEY_LANG = 'time-dial.language';
+  const STORAGE_KEY_PREFS = 'time-dial.prefs';
+  const SCHEMA_VERSION = 1;
+  const CX = 180;
+  const CY = 180;
+  const TL_LEFT = 22;
+  const TL_RIGHT = 338;
+  const TL_WIDTH = TL_RIGHT - TL_LEFT;
+
+  const versionLabel = (typeof RELEASE === 'string' ? RELEASE : 'v002') + ' · Beta';
+  el('version').textContent = versionLabel;
+
+  // Global error escape hatch
+  function showErrorBanner() {
+    const banner = el('errorBanner');
+    if (banner) banner.hidden = false;
+  }
+  window.addEventListener('error', showErrorBanner);
+  window.addEventListener('unhandledrejection', showErrorBanner);
+  el('errorReload').onclick = () => history.go(0);
+  el('errorReset').onclick = () => {
+    try { localStorage.removeItem('archive:time-dial:v003:' + STORAGE_KEY_PREFS); } catch {}
+    try { localStorage.removeItem('archive:time-dial:v003:' + STORAGE_KEY_LANG); } catch {}
+    history.go(0);
+  };
+
+  // Safe persistence with schemaVersion
+  function readPrefs() {
+    try {
+      const raw = localStorage.getItem('archive:time-dial:v003:' + STORAGE_KEY_PREFS);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      if (parsed.schemaVersion !== SCHEMA_VERSION) return null;
+      return {
+        use24h: Boolean(parsed.use24h),
+        showFiveTicks: parsed.showFiveTicks !== false,
+        soundOn: parsed.soundOn !== false,
+        showDialElapsed: Boolean(parsed.showDialElapsed),
+        level: E.LEVELS.includes(Number(parsed.level)) ? Number(parsed.level) : 2
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem('archive:time-dial:v003:' + STORAGE_KEY_PREFS, JSON.stringify({
+        schemaVersion: SCHEMA_VERSION,
+        use24h: state.use24h,
+        showFiveTicks: state.showFiveTicks,
+        soundOn: state.soundOn,
+        showDialElapsed: state.showDialElapsed,
+        level: state.level
+      }));
+    } catch {}
+  }
+
+  // Language initialization
+  const languageSelect = el('language');
+  let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { langChoice ||= matchLanguage(localStorage.getItem('archive:time-dial:v003:' + STORAGE_KEY_LANG)); } catch {}
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  function currentLang() {
+    return langChoice || detectLanguage(navigator.languages, navigator.language);
+  }
+  function T() {
+    return messages[currentLang()] || messages.en;
+  }
+
+  // Application state
+  const saved = readPrefs();
+  const state = {
+    mode: 'dial',
+    time: 9 * 60,        // 09:00
+    start: 9 * 60,       // 09:00
+    end: 10 * 60 + 30,   // 10:30
+    use24h: saved ? saved.use24h : false,
+    showFiveTicks: saved ? saved.showFiveTicks : true,
+    soundOn: saved ? saved.soundOn : true,
+    showDialElapsed: saved ? saved.showDialElapsed : false,
+    level: saved ? saved.level : 2,
+    streak: 0,
+    quiz: null,          // { mode, target, start, end }
+    quizChecked: false,
+    quizCorrect: false,
+    quizTriedWrong: false,
+    showHintHands: false,
+    isChallenge: false,
+    dragging: null,      // 'minute' | 'hour' | 'start' | 'end'
+    dragPrevAngle: 0,
+    dragFloatTime: 0,
+    lastTickInt: 9 * 60,
+    animId: null,
+    toastTimer: null
+  };
+
+  // Expose busy state so site.js defers forced reloads while answering or animating.
+  window.__timeDialBusy = () => Boolean(state.animId || state.dragging || (state.mode !== 'dial' && !state.quizChecked));
+
+  // Lightweight WebAudio wooden tick / chime (never silent keep-alive; suspends on hidden)
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try {
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function playTick(kind) {
+    if (!state.soundOn) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      if (kind === 'hour') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(740, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+        gain.gain.setValueAtTime(0.085, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (kind === 'five') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(980, now);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } else if (kind === 'correct') {
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.075);
+          g.gain.setValueAtTime(0.08, now + i * 0.075);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.075 + 0.22);
+          o.connect(g).connect(ctx.destination);
+          o.start(now + i * 0.075);
+          o.stop(now + i * 0.075 + 0.23);
+        });
+      } else if (kind === 'wrong') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.linearRampToValueAtTime(210, now + 0.12);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1250, now);
+        gain.gain.setValueAtTime(0.028, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.028);
+      }
+    } catch {}
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  }
+
+  // Safe rich text renderer supporting **bold** without innerHTML.
+  function setRichText(node, raw) {
+    node.replaceChildren();
+    const parts = String(raw || '').split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const b = document.createElement('strong');
+        b.textContent = part.slice(2, -2);
+        node.append(b);
+      } else if (part) {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  function formatTemplate(str, vars) {
+    return String(str || '').replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ''));
+  }
+
+  function showToast(msg) {
+    const toast = el('toast');
+    toast.textContent = msg;
+    toast.hidden = false;
+    if (typeof toast.showPopover === 'function') {
+      try { toast.showPopover(); } catch {}
+    }
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => {
+      if (typeof toast.hidePopover === 'function') {
+        try { toast.hidePopover(); } catch {}
+      }
+      toast.hidden = true;
+    }, 1800);
+  }
+
+  // Build static clock face layers once
+  function buildClockStatic() {
+    const ticksLayer = el('ticksLayer');
+    const fiveLayer = el('fiveMinLayer');
+    const h24Layer = el('hours24Layer');
+    const hoursLayer = el('hoursLayer');
+    ticksLayer.replaceChildren();
+    fiveLayer.replaceChildren();
+    h24Layer.replaceChildren();
+    hoursLayer.replaceChildren();
+
+    for (let i = 0; i < 60; i++) {
+      const ang = i * 6;
+      const major = i % 5 === 0;
+      const p1 = E.polarPoint(CX, CY, major ? 126 : 131, ang);
+      const p2 = E.polarPoint(CX, CY, 137, ang);
+      ticksLayer.append(svgEl('line', {
+        x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+        class: major ? 'tick-major' : 'tick-minor'
+      }));
+    }
+
+    for (let h = 1; h <= 12; h++) {
+      const ang = h * 30;
+      const pHour = E.polarPoint(CX, CY, 100, ang);
+      const tHour = svgEl('text', { x: pHour.x, y: pHour.y, class: 'num-hour' });
+      tHour.textContent = String(h);
+      hoursLayer.append(tHour);
+
+      const p5 = E.polarPoint(CX, CY, 149, ang);
+      const t5 = svgEl('text', { x: p5.x, y: p5.y, class: 'num-5m' });
+      t5.textContent = E.pad2(h === 12 ? 0 : h * 5);
+      fiveLayer.append(t5);
+
+      const p24 = E.polarPoint(CX, CY, 74, ang);
+      const t24 = svgEl('text', { x: p24.x, y: p24.y, class: 'num-24h' });
+      t24.textContent = h === 12 ? '00' : String(h + 12);
+      h24Layer.append(t24);
+    }
+
+    // Build static timeline grid (0..24h)
+    const tlGrid = el('timelineGrid');
+    tlGrid.replaceChildren();
+    tlGrid.append(svgEl('rect', {
+      x: TL_LEFT, y: 31, width: TL_WIDTH, height: 14, rx: 7, class: 'tl-track'
+    }));
+    for (let h = 0; h <= 24; h++) {
+      const x = TL_LEFT + (h / 24) * TL_WIDTH;
+      const major = h % 3 === 0;
+      tlGrid.append(svgEl('line', {
+        x1: x.toFixed(2), y1: 68, x2: x.toFixed(2), y2: major ? 74 : 71,
+        class: major ? 'tl-tick-major' : 'tl-tick'
+      }));
+      if (major) {
+        const lbl = svgEl('text', { x: x.toFixed(2), y: 84, class: 'tl-label' });
+        lbl.textContent = String(h);
+        tlGrid.append(lbl);
+      }
+    }
+  }
+
+  function renderHands() {
+    const { minuteAngle, hourAngle } = E.handAngles(state.time);
+    el('hourHandGroup').setAttribute('transform', `rotate(${hourAngle.toFixed(2)} ${CX} ${CY})`);
+    el('minuteHandGroup').setAttribute('transform', `rotate(${minuteAngle.toFixed(2)} ${CX} ${CY})`);
+  }
+
+  function renderHintHands() {
+    const layer = el('hintHandsLayer');
+    if (state.mode !== 'set' || !state.showHintHands || !state.quiz) {
+      layer.hidden = true;
+      return;
+    }
+    layer.hidden = false;
+    layer.replaceChildren();
+    const { minuteAngle, hourAngle } = E.handAngles(state.quiz.target);
+    const hg = svgEl('g', { transform: `rotate(${hourAngle.toFixed(2)} ${CX} ${CY})` });
+    hg.append(svgEl('line', { x1: CX, y1: 192, x2: CX, y2: 112, class: 'hint-hand-hour' }));
+    const mg = svgEl('g', { transform: `rotate(${minuteAngle.toFixed(2)} ${CX} ${CY})` });
+    mg.append(svgEl('line', { x1: CX, y1: 196, x2: CX, y2: 64, class: 'hint-hand-minute' }));
+    layer.append(hg, mg);
+  }
+
+  function renderElapsedArc() {
+    const layer = el('elapsedLayer');
+    layer.replaceChildren();
+    if (state.mode !== 'elapsed' && !(state.mode === 'dial' && state.showDialElapsed)) return;
+
+    const info = E.elapsedInfo(state.start, state.end);
+    const sHand = E.handAngles(info.start);
+    const eHand = E.handAngles(info.end);
+
+    if (info.totalMinutes > 0 && info.totalMinutes < 60) {
+      // Single clear minute-ring sector showing exact minutes swept.
+      const sweep = info.totalMinutes * 6;
+      const d = E.describeSectorPath(CX, CY, 60, 122, sHand.minuteAngle, sweep);
+      if (d) layer.append(svgEl('path', { d, class: 'elapsed-sector' }));
+      const edge = E.describeSectorPath(CX, CY, 119, 122, sHand.minuteAngle, sweep);
+      if (edge) layer.append(svgEl('path', { d: edge, class: 'elapsed-edge' }));
+    } else if (info.totalMinutes >= 60 && info.totalMinutes < 720) {
+      // True hour-hand elapsed wedge inside the tick ring so numbers remain crystal clear.
+      const sweepHour = info.totalMinutes * 0.5;
+      const wedge = E.describeSectorPath(CX, CY, 26, 122, sHand.hourAngle, sweepHour);
+      if (wedge) layer.append(svgEl('path', { d: wedge, class: 'elapsed-sector' }));
+      const arcRim = E.describeSectorPath(CX, CY, 118.5, 122, sHand.hourAngle, sweepHour);
+      if (arcRim) layer.append(svgEl('path', { d: arcRim, class: 'elapsed-edge' }));
+    } else if (info.totalMinutes >= 720) {
+      // Half-day+ full wash + inner extra turn wedge.
+      const fullWash = E.describeRingPath(CX, CY, 68, 122);
+      layer.append(svgEl('path', { d: fullWash, class: 'elapsed-sector-base', 'fill-rule': 'evenodd' }));
+      const remSweep = info.remainderMin * 0.5;
+      if (remSweep > 0.2) {
+        const inner = E.describeSectorPath(CX, CY, 26, 86, sHand.hourAngle, remSweep);
+        if (inner) layer.append(svgEl('path', { d: inner, class: 'elapsed-sector' }));
+      }
+      layer.append(svgEl('circle', {
+        cx: CX, cy: CY, r: 120.5, fill: 'none', stroke: '#c45e24', 'stroke-width': 2.5, 'stroke-dasharray': '6 5'
+      }));
+    }
+
+    // Start & end rim markers along clean inner-tick track
+    const pStart = E.polarPoint(CX, CY, 120.5, info.totalMinutes > 0 && info.totalMinutes < 60 ? sHand.minuteAngle : sHand.hourAngle);
+    const pEnd = E.polarPoint(CX, CY, 120.5, info.totalMinutes > 0 && info.totalMinutes < 60 ? eHand.minuteAngle : eHand.hourAngle);
+    layer.append(svgEl('circle', { cx: pStart.x, cy: pStart.y, r: 5.5, class: 'elapsed-marker-start' }));
+    if (info.totalMinutes > 0) {
+      layer.append(svgEl('circle', { cx: pEnd.x, cy: pEnd.y, r: 5.5, class: 'elapsed-marker-end' }));
+    }
+  }
+
+  function formatDuration(totalMin, t) {
+    if (totalMin === 0) return t.elapsedZero;
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return formatTemplate(t.elapsedSummary, { h, m });
+  }
+
+  function renderTimeline() {
+    const t = T();
+    const info = E.elapsedInfo(state.start, state.end);
+    const sx = TL_LEFT + (info.start / E.MINUTES_PER_DAY) * TL_WIDTH;
+    const ex = TL_LEFT + (info.end / E.MINUTES_PER_DAY) * TL_WIDTH;
+    const tlRange = el('timelineRange');
+    tlRange.replaceChildren();
+
+    if (info.totalMinutes > 0) {
+      if (!info.crossesMidnight) {
+        tlRange.append(svgEl('rect', {
+          x: sx.toFixed(2), y: 31, width: Math.max(2, ex - sx).toFixed(2), height: 14, rx: 4, class: 'tl-range'
+        }));
+      } else {
+        tlRange.append(svgEl('rect', {
+          x: sx.toFixed(2), y: 31, width: Math.max(2, TL_RIGHT - sx).toFixed(2), height: 14, rx: 4, class: 'tl-range'
+        }));
+        tlRange.append(svgEl('rect', {
+          x: TL_LEFT.toFixed(2), y: 31, width: Math.max(2, ex - TL_LEFT).toFixed(2), height: 14, rx: 4, class: 'tl-range'
+        }));
+      }
+    }
+
+    el('startHandle').setAttribute('transform', `translate(${sx.toFixed(2)}, 0)`);
+    el('endHandle').setAttribute('transform', `translate(${ex.toFixed(2)}, 0)`);
+    el('startHandle').setAttribute('aria-valuenow', String(info.start));
+    el('endHandle').setAttribute('aria-valuenow', String(info.end));
+    el('startHandle').setAttribute('aria-valuetext', E.formatClock(info.start, true));
+    el('endHandle').setAttribute('aria-valuetext', E.formatClock(info.end, true));
+
+    el('startTimeText').textContent = E.formatClock(info.start, state.use24h);
+    el('endTimeText').textContent = E.formatClock(info.end, state.use24h);
+    el('crossDayBadge').hidden = !info.crossesMidnight;
+    el('elapsedMainText').textContent = formatDuration(info.totalMinutes, t);
+    el('elapsedTotalText').textContent = `${t.totalMinsPrefix} ${info.totalMinutes} ${t.minUnit}`;
+
+    const bridge = el('bridgeSteps');
+    bridge.replaceChildren();
+    for (const step of info.steps) {
+      const pill = document.createElement('span');
+      pill.className = 'bridge-pill';
+      const label = `${E.formatClock(step.from, state.use24h)} → ${E.formatClock(step.to, state.use24h)}`;
+      pill.append(document.createTextNode(label));
+      const delta = document.createElement('strong');
+      delta.textContent = step.kind === 'hour'
+        ? `+${step.deltaHours}${t.hrUnit}`
+        : `+${step.deltaMin}${t.minUnit}`;
+      pill.append(delta);
+      bridge.append(pill);
+    }
+    if (!info.steps.length) {
+      const pill = document.createElement('span');
+      pill.className = 'bridge-pill';
+      pill.textContent = t.elapsedZero;
+      bridge.append(pill);
+    }
+  }
+
+  function renderReadout() {
+    const t = T();
+    const parts = E.splitTime(state.time);
+    el('digitalTime').textContent = E.formatClock(state.time, state.use24h);
+    el('periodLabel').textContent = state.use24h ? '24h' : (parts.isPM ? t.pm : t.am);
+    const isSet24 = state.mode === 'set' && state.use24h;
+    el('ampmToggle').textContent = isSet24
+      ? (parts.isPM ? `${t.pm} (12–23)` : `${t.am} (00–11)`)
+      : (parts.isPM ? t.pm : t.am);
+    el('ampmToggle').setAttribute('aria-pressed', String(isSet24));
+    el('ampmToggle').hidden = state.mode === 'read' || (state.use24h && state.mode !== 'set') || (state.mode === 'set' && !state.use24h);
+  }
+
+  function syncReadHourBounds() {
+    const inp = el('ansHour');
+    inp.max = state.use24h ? '23' : '12';
+    inp.min = state.use24h ? '0' : '1';
+    const cur = parseInt(inp.value, 10);
+    if (!Number.isNaN(cur)) {
+      if (!state.use24h && cur === 0) inp.value = '12';
+      else if (!state.use24h && cur > 12) inp.value = String(cur - 12);
+    }
+  }
+
+  function renderVisibilityAndModes() {
+    const t = T();
+    const isDial = state.mode === 'dial';
+    const isRead = state.mode === 'read';
+    const isSet = state.mode === 'set';
+    const isElapsed = state.mode === 'elapsed';
+    const isElapsedLocked = isElapsed && state.isChallenge;
+
+    for (const btn of document.querySelectorAll('.mode-btn')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
+    }
+    for (const btn of document.querySelectorAll('.lv-btn')) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.level) === state.level));
+    }
+
+    el('clockSvg').classList.toggle('locked', isRead);
+    document.querySelector('.control-stage').classList.toggle('mode-elapsed', isElapsed);
+    el('startHandle').classList.toggle('locked', isElapsedLocked);
+    el('endHandle').classList.toggle('locked', isElapsedLocked);
+    el('startHandle').setAttribute('aria-disabled', String(isElapsedLocked));
+    el('endHandle').setAttribute('aria-disabled', String(isElapsedLocked));
+
+    el('fiveMinLayer').style.display = state.showFiveTicks ? '' : 'none';
+    el('hours24Layer').style.display = state.use24h ? '' : 'none';
+    el('toggleFive').setAttribute('aria-pressed', String(state.showFiveTicks));
+    el('toggle24h').setAttribute('aria-pressed', String(state.use24h));
+    el('toggle24h').textContent = state.use24h ? t.toggle24h : t.toggle12h;
+    el('prefSound').checked = state.soundOn;
+
+    // Show digital readout only in Dial mode; hide during Read / Set / Elapsed challenges.
+    el('readoutPanel').hidden = !isDial;
+    el('quizPanel').hidden = isDial;
+    el('toggleDialElapsed').hidden = !isDial;
+    el('toggleDialElapsed').setAttribute('aria-expanded', String(state.showDialElapsed));
+    el('toggleDialElapsedText').textContent = state.showDialElapsed ? t.hideElapsedBar : t.toggleElapsedBar;
+    el('elapsedPanel').hidden = isRead || isSet || (isDial && !state.showDialElapsed);
+    el('elapsedSetRow').hidden = !isDial;
+    el('elapsedReadoutBox').hidden = isElapsed && !state.quizCorrect;
+    el('bridgeWrap').hidden = isElapsed && !state.quizCorrect;
+    el('challengeBanner').hidden = !state.isChallenge;
+
+    const periodCue = el('readPeriodCue');
+    if (!isDial && state.quiz) {
+      el('streakCount').textContent = String(state.streak);
+      el('readAnswerRow').hidden = !isRead;
+      el('elapsedAnswerRow').hidden = !isElapsed;
+      el('quizTargetWrap').hidden = !isSet;
+      if (isRead) {
+        el('quizPrompt').textContent = t.readPrompt;
+        const tp = E.splitTime(state.quiz.target);
+        periodCue.hidden = !state.use24h;
+        periodCue.textContent = tp.isPM ? `${t.pm} (12–23)` : `${t.am} (00–11)`;
+      } else if (isSet) {
+        periodCue.hidden = true;
+        el('quizPrompt').textContent = t.setPrompt;
+        const tp = E.splitTime(state.quiz.target);
+        el('quizTargetPeriod').textContent = state.use24h
+          ? `24h · ${tp.isPM ? t.pm : t.am}`
+          : (tp.isPM ? t.pm : t.am);
+        el('quizTargetText').textContent = E.formatClock(state.quiz.target, state.use24h);
+      } else if (isElapsed) {
+        periodCue.hidden = true;
+        el('quizPrompt').textContent = t.elapsedPrompt;
+      }
+      el('checkBtn').hidden = state.quizCorrect;
+      el('nextBtn').hidden = !state.quizChecked;
+    } else {
+      periodCue.hidden = true;
+    }
+  }
+
+  function renderAll() {
+    renderVisibilityAndModes();
+    renderHands();
+    renderHintHands();
+    renderReadout();
+    renderElapsedArc();
+    renderTimeline();
+  }
+
+  function setClockTime(newTotal, fromUser) {
+    const next = E.normDay(newTotal);
+    const prevInt = state.lastTickInt;
+    state.time = next;
+    if (fromUser && next !== prevInt) {
+      state.lastTickInt = next;
+      if (next % 60 === 0) playTick('hour');
+      else if (next % 5 === 0) playTick('five');
+      else playTick('min');
+    } else {
+      state.lastTickInt = next;
+    }
+    renderHands();
+    renderReadout();
+  }
+
+  function stopAnimation() {
+    if (state.animId !== null) {
+      cancelAnimationFrame(state.animId);
+      state.animId = null;
+    }
+    el('playElapsedBtn').setAttribute('aria-pressed', 'false');
+    el('playElapsedLabel').textContent = T().playElapsed;
+    el('playIconPoly').setAttribute('points', '7,5 19,12 7,19');
+  }
+
+  function playElapsedAnimation() {
+    if (state.animId !== null) {
+      stopAnimation();
+      return;
+    }
+    const info = E.elapsedInfo(state.start, state.end);
+    if (info.totalMinutes <= 0) return;
+    ensureAudio();
+    const durationMs = Math.min(3600, Math.max(1200, info.totalMinutes * 10));
+    const startTs = performance.now();
+    el('playElapsedBtn').setAttribute('aria-pressed', 'true');
+    el('playElapsedLabel').textContent = T().stopElapsed;
+    el('playIconPoly').setAttribute('points', '7,6 17,6 17,18 7,18');
+
+    const step = now => {
+      const p = Math.min(1, (now - startTs) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 2);
+      const cur = E.normDay(info.start + Math.round(eased * info.totalMinutes));
+      if (cur !== state.time) {
+        state.time = cur;
+        state.lastTickInt = cur;
+        renderHands();
+        renderReadout();
+      }
+      if (p < 1) {
+        state.animId = requestAnimationFrame(step);
+      } else {
+        playTick('hour');
+        stopAnimation();
+      }
+    };
+    state.animId = requestAnimationFrame(step);
+  }
+
+  function setFeedback(text, kind) {
+    const fb = el('quizFeedback');
+    fb.textContent = text;
+    fb.className = 'quiz-feedback' + (kind ? ' ' + kind : '');
+  }
+
+  function startQuiz(mode, preset) {
+    stopAnimation();
+    state.mode = mode;
+    state.quizChecked = false;
+    state.quizCorrect = false;
+    state.quizTriedWrong = false;
+    state.showHintHands = false;
+    setFeedback('', '');
+    if (preset) {
+      state.quiz = preset;
+    } else {
+      state.quiz = E.generateQuestion(mode, state.level, state.use24h, Math.random, state.time);
+    }
+
+    if (mode === 'read') {
+      state.time = state.quiz.target;
+      state.lastTickInt = state.time;
+      el('ansHour').value = state.use24h ? '12' : '12';
+      el('ansMin').value = '0';
+      syncReadHourBounds();
+    } else if (mode === 'set') {
+      // Place hands away from the target so the learner drags to solve.
+      const offset = (state.quiz.target % 720) === 0 ? 150 : 0;
+      state.time = E.normDay(offset);
+      state.lastTickInt = state.time;
+    } else if (mode === 'elapsed') {
+      state.start = state.quiz.start;
+      state.end = state.quiz.end;
+      state.time = state.quiz.start;
+      state.lastTickInt = state.time;
+      el('durHour').value = '1';
+      el('durMin').value = '0';
+    }
+    renderAll();
+  }
+
+  function checkQuizAnswer() {
+    if (!state.quiz) return;
+    const t = T();
+    state.quizChecked = true;
+    let ok = false;
+
+    if (state.mode === 'read') {
+      const h = Number(el('ansHour').value);
+      const m = Number(el('ansMin').value);
+      if (Number.isInteger(h) && Number.isInteger(m) && m >= 0 && m <= 59 &&
+          ((state.use24h && h >= 0 && h <= 23) || (!state.use24h && h >= 1 && h <= 12))) {
+        const candidate = (state.use24h ? h : (h % 12)) * 60 + m;
+        ok = E.checkTimeAnswer(candidate, state.quiz.target, state.use24h);
+      }
+      if (ok) {
+        if (!state.quizTriedWrong) state.streak += 1;
+        setFeedback(t.correctMsg, 'ok');
+        playTick('correct');
+      } else {
+        state.streak = 0;
+        state.quizTriedWrong = true;
+        setFeedback(t.wrongReadTry, 'err');
+        playTick('wrong');
+      }
+    } else if (state.mode === 'set') {
+      ok = E.checkTimeAnswer(state.time, state.quiz.target, state.use24h);
+      if (ok) {
+        if (!state.quizTriedWrong) state.streak += 1;
+        state.showHintHands = false;
+        setFeedback(t.correctMsg, 'ok');
+        playTick('correct');
+      } else {
+        state.streak = 0;
+        state.quizTriedWrong = true;
+        const sameDialPos = (E.normDay(state.time) % E.MINUTES_PER_HALF_DAY) === (E.normDay(state.quiz.target) % E.MINUTES_PER_HALF_DAY);
+        if (state.use24h && sameDialPos) {
+          state.showHintHands = false;
+          setFeedback(t.wrongSetPeriodMsg, 'err');
+        } else {
+          state.showHintHands = true;
+          setFeedback(t.wrongSetTry, 'err');
+        }
+        playTick('wrong');
+      }
+    } else if (state.mode === 'elapsed') {
+      const dh = Number(el('durHour').value);
+      const dm = Number(el('durMin').value);
+      const targetDur = E.elapsedInfo(state.quiz.start, state.quiz.end).totalMinutes;
+      ok = E.checkElapsedAnswer(dh, dm, targetDur);
+      if (ok) {
+        if (!state.quizTriedWrong) state.streak += 1;
+        setFeedback(t.correctMsg, 'ok');
+        playTick('correct');
+      } else {
+        state.streak = 0;
+        state.quizTriedWrong = true;
+        const entered = (Number.isFinite(dh) ? dh : 0) * 60 + (Number.isFinite(dm) ? dm : 0);
+        setFeedback(entered < targetDur ? t.wrongElapsedLow : t.wrongElapsedHigh, 'err');
+        playTick('wrong');
+      }
+    }
+
+    state.quizCorrect = ok;
+    renderAll();
+  }
+
+  function switchMode(mode) {
+    stopAnimation();
+    state.isChallenge = false;
+    if (mode === 'dial') {
+      state.mode = 'dial';
+      state.quiz = null;
+      state.showHintHands = false;
+      setFeedback('', '');
+      renderAll();
+    } else {
+      startQuiz(mode);
+    }
+  }
+
+  // Translation
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = langChoice || 'auto';
+    for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key] !== undefined) node.textContent = t[key];
+    }
+    for (const node of document.querySelectorAll('[data-rich]')) {
+      const key = node.dataset.rich;
+      if (t[key] !== undefined) setRichText(node, t[key]);
+    }
+    for (const node of document.querySelectorAll('[data-aria-text]')) {
+      const key = node.dataset.ariaText;
+      if (t[key] !== undefined) node.setAttribute('aria-label', t[key]);
+    }
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'time-dial', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    renderAll();
+  }
+
+  languageSelect.onchange = () => {
+    langChoice = matchLanguage(languageSelect.value);
+    try {
+      if (langChoice) localStorage.setItem('archive:time-dial:v003:' + STORAGE_KEY_LANG, langChoice);
+      else localStorage.removeItem('archive:time-dial:v003:' + STORAGE_KEY_LANG);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!langChoice) translate(); });
+
+  // Clock dragging (pointer events with real gear coupling)
+  const clockSvg = el('clockSvg');
+  function svgCoords(svg, clientX, clientY) {
+    const rect = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    return {
+      x: ((clientX - rect.left) / rect.width) * vb.width,
+      y: ((clientY - rect.top) / rect.height) * vb.height
+    };
+  }
+
+  clockSvg.addEventListener('pointerdown', e => {
+    if (state.mode === 'read') return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    stopAnimation();
+    ensureAudio();
+    const pt = svgCoords(clockSvg, e.clientX, e.clientY);
+    const angle = E.pointerToAngle(pt.x - CX, pt.y - CY);
+    const targetId = e.target?.id || '';
+    state.dragging = targetId === 'hourHit' ? 'hour' : 'minute';
+    state.dragPrevAngle = angle;
+    state.dragFloatTime = state.time;
+    clockSvg.classList.add('dragging');
+    try { clockSvg.setPointerCapture(e.pointerId); } catch {}
+    if (state.dragging === 'minute' && Math.hypot(pt.x - CX, pt.y - CY) > 28) {
+      // Smoothly move minute hand only if clicked noticeably off-center without jumping hours unexpectedly.
+      const diff = E.signedAngleDelta(E.handAngles(state.time).minuteAngle, angle);
+      if (Math.abs(diff) > 10) {
+        const stepped = state.dragFloatTime + diff / 6;
+        state.dragFloatTime = stepped;
+        setClockTime(stepped, true);
+        state.dragPrevAngle = E.handAngles(state.time).minuteAngle;
+      }
+    }
+  });
+
+  clockSvg.addEventListener('pointermove', e => {
+    if (state.dragging !== 'minute' && state.dragging !== 'hour') return;
+    const pt = svgCoords(clockSvg, e.clientX, e.clientY);
+    const nextAngle = E.pointerToAngle(pt.x - CX, pt.y - CY);
+    if (state.dragging === 'minute') {
+      state.dragFloatTime = E.dragMinuteStep(state.dragFloatTime, state.dragPrevAngle, nextAngle);
+    } else {
+      state.dragFloatTime = E.dragHourStep(state.dragFloatTime, state.dragPrevAngle, nextAngle);
+    }
+    state.dragPrevAngle = nextAngle;
+    setClockTime(state.dragFloatTime, true);
+  });
+
+  function endClockDrag(e) {
+    if (state.dragging === 'minute' || state.dragging === 'hour') {
+      try { clockSvg.releasePointerCapture(e.pointerId); } catch {}
+      state.dragging = null;
+      clockSvg.classList.remove('dragging');
+      setClockTime(Math.round(state.time), false);
+    }
+  }
+  clockSvg.addEventListener('pointerup', endClockDrag);
+  clockSvg.addEventListener('pointercancel', endClockDrag);
+
+  // Keyboard support on clock face
+  clockSvg.addEventListener('keydown', e => {
+    if (state.mode === 'read') return;
+    let delta = 0;
+    if (e.key === 'ArrowRight') delta = e.shiftKey ? 5 : 1;
+    else if (e.key === 'ArrowLeft') delta = e.shiftKey ? -5 : -1;
+    else if (e.key === 'ArrowUp') delta = 5;
+    else if (e.key === 'ArrowDown') delta = -5;
+    else if (e.key === 'PageUp') delta = 60;
+    else if (e.key === 'PageDown') delta = -60;
+    if (!delta) return;
+    e.preventDefault();
+    stopAnimation();
+    setClockTime(state.time + delta, true);
+  });
+
+  // Timeline handle dragging (snaps to 5-min steps for kid-friendly accuracy)
+  const timelineSvg = el('timelineSvg');
+  function xToMinutes(clientX) {
+    const pt = svgCoords(timelineSvg, clientX, 0);
+    const ratio = Math.max(0, Math.min(1, (pt.x - TL_LEFT) / TL_WIDTH));
+    return Math.min(1435, Math.round((ratio * E.MINUTES_PER_DAY) / 5) * 5);
+  }
+
+  for (const [id, kind] of [['startHandle', 'start'], ['endHandle', 'end']]) {
+    const handle = el(id);
+    handle.addEventListener('pointerdown', e => {
+      if (state.mode === 'elapsed' && state.isChallenge) return;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.stopPropagation();
+      stopAnimation();
+      ensureAudio();
+      state.dragging = kind;
+      try { timelineSvg.setPointerCapture(e.pointerId); } catch {}
+    });
+    handle.addEventListener('keydown', e => {
+      if (state.mode === 'elapsed' && state.isChallenge) return;
+      const step = e.shiftKey ? 5 : 15;
+      let d = 0;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') d = step;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') d = -step;
+      if (!d) return;
+      e.preventDefault();
+      state[kind] = E.normDay(state[kind] + d);
+      if (state.mode === 'elapsed') {
+        state.quizChecked = false;
+        state.quizCorrect = false;
+        state.quiz = { mode: 'elapsed', start: state.start, end: state.end, target: E.elapsedInfo(state.start, state.end).totalMinutes };
+        setFeedback('', '');
+      }
+      playTick('five');
+      renderAll();
+    });
+  }
+
+  timelineSvg.addEventListener('pointermove', e => {
+    if (state.dragging !== 'start' && state.dragging !== 'end') return;
+    const minVal = xToMinutes(e.clientX);
+    if (state[state.dragging] !== minVal) {
+      state[state.dragging] = minVal;
+      if (state.mode === 'elapsed') {
+        state.quizChecked = false;
+        state.quizCorrect = false;
+        state.quiz = { mode: 'elapsed', start: state.start, end: state.end, target: E.elapsedInfo(state.start, state.end).totalMinutes };
+        setFeedback('', '');
+      }
+      playTick('min');
+      renderElapsedArc();
+      renderTimeline();
+      renderVisibilityAndModes();
+    }
+  });
+
+  function endTimelineDrag(e) {
+    if (state.dragging === 'start' || state.dragging === 'end') {
+      try { timelineSvg.releasePointerCapture(e.pointerId); } catch {}
+      state.dragging = null;
+    }
+  }
+  timelineSvg.addEventListener('pointerup', endTimelineDrag);
+  timelineSvg.addEventListener('pointercancel', endTimelineDrag);
+
+  // Wire controls
+  for (const btn of document.querySelectorAll('.mode-btn')) {
+    btn.onclick = () => switchMode(btn.dataset.mode);
+  }
+  for (const btn of document.querySelectorAll('.lv-btn')) {
+    btn.onclick = () => {
+      state.level = Number(btn.dataset.level);
+      savePrefs();
+      if (state.mode !== 'dial') startQuiz(state.mode);
+      else renderVisibilityAndModes();
+    };
+  }
+  for (const btn of document.querySelectorAll('.step-grid button')) {
+    btn.onclick = () => {
+      stopAnimation();
+      setClockTime(state.time + Number(btn.dataset.step), true);
+    };
+  }
+
+  el('toggleFive').onclick = () => {
+    state.showFiveTicks = !state.showFiveTicks;
+    savePrefs();
+    renderVisibilityAndModes();
+  };
+  el('toggle24h').onclick = () => {
+    state.use24h = !state.use24h;
+    savePrefs();
+    if (state.mode === 'read') syncReadHourBounds();
+    renderAll();
+  };
+  el('toggleDialElapsed').onclick = () => {
+    state.showDialElapsed = !state.showDialElapsed;
+    savePrefs();
+    renderAll();
+  };
+  el('ampmToggle').onclick = () => {
+    stopAnimation();
+    setClockTime(state.time + 720, true);
+  };
+  el('setStartBtn').onclick = () => {
+    state.start = state.time;
+    playTick('five');
+    renderElapsedArc();
+    renderTimeline();
+  };
+  el('setEndBtn').onclick = () => {
+    state.end = state.time;
+    playTick('five');
+    renderElapsedArc();
+    renderTimeline();
+  };
+  el('playElapsedBtn').onclick = playElapsedAnimation;
+
+  // Answer steppers
+  function bindStepper(minusId, plusId, inputId, minFn, maxFn, wrap, stepFn) {
+    const inp = el(inputId);
+    const apply = dir => {
+      const lo = minFn();
+      const hi = maxFn();
+      const step = stepFn ? stepFn() : 1;
+      let v = parseInt(inp.value, 10);
+      if (Number.isNaN(v)) v = lo;
+      v += dir * step;
+      if (wrap) {
+        const span = hi - lo + 1;
+        v = lo + (((v - lo) % span) + span) % span;
+      } else {
+        v = Math.max(lo, Math.min(hi, v));
+      }
+      inp.value = String(v);
+    };
+    el(minusId).onclick = () => apply(-1);
+    el(plusId).onclick = () => apply(1);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!el('checkBtn').hidden) checkQuizAnswer();
+        else if (!el('nextBtn').hidden) startQuiz(state.mode);
+      }
+    });
+  }
+  bindStepper('ansHourMinus', 'ansHourPlus', 'ansHour', () => (state.use24h ? 0 : 1), () => (state.use24h ? 23 : 12), true);
+  bindStepper('ansMinMinus', 'ansMinPlus', 'ansMin', () => 0, () => 59, true, () => E.stepForLevel(state.level));
+  bindStepper('durHourMinus', 'durHourPlus', 'durHour', () => 0, () => 23, false);
+  bindStepper('durMinMinus', 'durMinPlus', 'durMin', () => 0, () => 59, true, () => (state.level === 1 ? 30 : state.level === 2 ? 5 : 1));
+
+  el('checkBtn').onclick = checkQuizAnswer;
+  el('nextBtn').onclick = () => startQuiz(state.mode);
+  el('hintBtn').onclick = () => {
+    const t = T();
+    if (state.mode === 'read') setFeedback(t.hintRead, 'hint');
+    else if (state.mode === 'set') {
+      state.showHintHands = true;
+      renderHintHands();
+      setFeedback(t.hintSet, 'hint');
+    } else if (state.mode === 'elapsed') {
+      setFeedback(t.hintElapsed, 'hint');
+    }
+  };
+
+  el('dismissChallenge').onclick = () => switchMode('dial');
+
+  // Share URL hash button (R053: main screen because quiz/settings are shareable!)
+  el('shareBtn').onclick = async () => {
+    const t = T();
+    const base = location.protocol === 'file:'
+      ? 'https://peterkuo.github.io/time-dial/'
+      : location.origin + location.pathname;
+    const hash = E.buildHash({
+      mode: state.mode,
+      time: state.time,
+      start: state.start,
+      end: state.end,
+      use24h: state.use24h,
+      showFiveTicks: state.showFiveTicks,
+      level: state.level,
+      target: state.quiz?.target
+    });
+    const url = base + hash;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        el('shareFallbackBox').hidden = true;
+        showToast(t.shareLinkCopied);
+        return;
+      }
+      throw Error('Clipboard unavailable');
+    } catch {
+      el('shareFallbackInput').value = url;
+      el('shareFallbackBox').hidden = false;
+      el('shareFallbackInput').select();
+      showToast(t.shareFailed);
+    }
+  };
+
+  // Preferences inside Help dialog
+  const dialog = document.querySelector('dialog');
+  el('help').onclick = () => dialog.showModal();
+  el('prefSound').onchange = e => { state.soundOn = e.target.checked; savePrefs(); };
+
+  // Global '?' keyboard shortcut to open Help when not typing in an input.
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === '?' && !dialog.open) {
+      e.preventDefault();
+      dialog.showModal();
+    }
+  });
+
+  // Pause animation & suspend AudioContext when tab goes hidden (lifecycle hygiene).
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopAnimation();
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    }
+  });
+
+  // Apply URL hash parameters on initial load or hashchange
+  function applyHash() {
+    const parsed = E.parseHash(location.hash);
+    if (!parsed) return false;
+    if (parsed.use24h !== undefined) state.use24h = parsed.use24h;
+    if (parsed.showFiveTicks !== undefined) state.showFiveTicks = parsed.showFiveTicks;
+    if (parsed.level !== undefined) state.level = parsed.level;
+    if (parsed.start !== undefined) state.start = parsed.start;
+    if (parsed.end !== undefined) state.end = parsed.end;
+    if (parsed.time !== undefined) {
+      state.time = parsed.time;
+      state.lastTickInt = parsed.time;
+    }
+    state.isChallenge = Boolean(parsed.isChallenge);
+    const mode = parsed.mode || 'dial';
+    if (mode === 'elapsed') {
+      startQuiz('elapsed', {
+        mode: 'elapsed',
+        start: state.start,
+        end: state.end,
+        target: E.elapsedInfo(state.start, state.end).totalMinutes
+      });
+    } else if (mode === 'read' || mode === 'set') {
+      startQuiz(mode, {
+        mode,
+        target: parsed.time !== undefined ? parsed.time : state.time
+      });
+    } else {
+      state.mode = 'dial';
+      state.quiz = null;
+      if (parsed.start !== undefined && parsed.end !== undefined) {
+        state.showDialElapsed = true;
+      }
+      renderAll();
+    }
+    return true;
+  }
+
+  window.addEventListener('hashchange', applyHash);
+
+  buildClockStatic();
+  const hadHash = applyHash();
+  translate();
+  if (!hadHash) renderAll();
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'time-dial-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
