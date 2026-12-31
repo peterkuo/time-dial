@@ -114,7 +114,8 @@ const messages = {
     "wrongSetPeriodMsg": "Hands match! Tap AM/PM to switch the time of day.",
     "wrongSetTry": "Close! Match the dashed orange hands and try again.",
     "wrongElapsedLow": "A bit too short — try counting the bridge steps again.",
-    "wrongElapsedHigh": "A bit too long — try counting the bridge steps again."
+    "wrongElapsedHigh": "A bit too long — try counting the bridge steps again.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -229,7 +230,8 @@ const messages = {
     "wrongSetPeriodMsg": "指針位置對了！請按上午／下午切換時段。",
     "wrongSetTry": "差一點！試著對齊橘色虛線指針再檢查一次。",
     "wrongElapsedLow": "算得少了一點，再數看看湊整步驟喔。",
-    "wrongElapsedHigh": "算得多了一點，再數看看湊整步驟喔。"
+    "wrongElapsedHigh": "算得多了一點，再數看看湊整步驟喔。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -344,7 +346,8 @@ const messages = {
     "wrongSetPeriodMsg": "指针位置对了！请按上午／下午切换时段。",
     "wrongSetTry": "差一点！试着对齐橙色虚线指针再检查一次。",
     "wrongElapsedLow": "算得少了一点，再数数凑整步骤吧。",
-    "wrongElapsedHigh": "算得多了一点，再数数凑整步骤吧。"
+    "wrongElapsedHigh": "算得多了一点，再数数凑整步骤吧。",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -459,7 +462,8 @@ const messages = {
     "wrongSetPeriodMsg": "針の位置は正解！午前／午後を切り替えてみてね。",
     "wrongSetTry": "おしい！オレンジ色の点線の針に合わせてみよう。",
     "wrongElapsedLow": "少し短いよ。区切りの時刻まで順番に数えてみよう。",
-    "wrongElapsedHigh": "少し長いよ。区切りの時刻まで順番に数えてみよう。"
+    "wrongElapsedHigh": "少し長いよ。区切りの時刻まで順番に数えてみよう。",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -574,7 +578,8 @@ const messages = {
     "wrongSetPeriodMsg": "바늘 위치가 맞아요! 오전/오후를 전환해 보세요.",
     "wrongSetTry": "조금만 더! 주황색 점선 바늘에 맞춰 다시 확인해 보세요.",
     "wrongElapsedLow": "조금 짧게 계산했어요. 정각 기준으로 다시 세어 보세요.",
-    "wrongElapsedHigh": "조금 길게 계산했어요. 정각 기준으로 다시 세어 보세요."
+    "wrongElapsedHigh": "조금 길게 계산했어요. 정각 기준으로 다시 세어 보세요.",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -689,7 +694,8 @@ const messages = {
     "wrongSetPeriodMsg": "¡Las agujas coinciden! Toca AM/PM para cambiar el período.",
     "wrongSetTry": "¡Cerca! Alinea las agujas con las líneas naranjas y vuelve a intentar.",
     "wrongElapsedLow": "Un poco corto — vuelve a contar los pasos hasta la hora en punto.",
-    "wrongElapsedHigh": "Un poco largo — vuelve a contar los pasos hasta la hora en punto."
+    "wrongElapsedHigh": "Un poco largo — vuelve a contar los pasos hasta la hora en punto.",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -804,7 +810,8 @@ const messages = {
     "wrongSetPeriodMsg": "Os ponteiros estão certos! Toque em AM/PM para alternar o período.",
     "wrongSetTry": "Perto! Alinhe com os ponteiros laranja tracejados e tente de novo.",
     "wrongElapsedLow": "Um pouco curto — tente contar os passos até a hora cheia novamente.",
-    "wrongElapsedHigh": "Um pouco longo — tente contar os passos até a hora cheia novamente."
+    "wrongElapsedHigh": "Um pouco longo — tente contar os passos até a hora cheia novamente.",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -919,7 +926,8 @@ const messages = {
     "wrongSetPeriodMsg": "Les aiguilles sont justes ! Appuie sur AM/PM pour changer de période.",
     "wrongSetTry": "Presque ! Aligne les aiguilles sur les pointillés orange et réessaie.",
     "wrongElapsedLow": "Un peu trop court — recompte les étapes vers l’heure pile.",
-    "wrongElapsedHigh": "Un peu trop long — recompte les étapes vers l’heure pile."
+    "wrongElapsedHigh": "Un peu trop long — recompte les étapes vers l’heure pile.",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -1034,7 +1042,8 @@ const messages = {
     "wrongSetPeriodMsg": "Die Zeiger stimmen! Tippe auf AM/PM, um die Tageszeit zu wechseln.",
     "wrongSetTry": "Fast! Richte die Zeiger an den gestrichelten Linien aus und prüfe erneut.",
     "wrongElapsedLow": "Etwas zu kurz — zähle die Schritte bis zur vollen Stunde noch einmal.",
-    "wrongElapsedHigh": "Etwas zu lang — zähle die Schritte bis zur vollen Stunde noch einmal."
+    "wrongElapsedHigh": "Etwas zu lang — zähle die Schritte bis zur vollen Stunde noch einmal.",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -1149,7 +1158,8 @@ const messages = {
     "wrongSetPeriodMsg": "Le lancette coincidono! Tocca AM/PM per cambiare fascia oraria.",
     "wrongSetTry": "Vicino! Allinea le lancette con quelle tratteggiate arancioni e riprova.",
     "wrongElapsedLow": "Un po’ troppo poco — riconta i passaggi fino all’ora intera.",
-    "wrongElapsedHigh": "Un po’ troppo — riconta i passaggi fino all’ora intera."
+    "wrongElapsedHigh": "Un po’ troppo — riconta i passaggi fino all’ora intera.",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -1264,7 +1274,8 @@ const messages = {
     "wrongSetPeriodMsg": "Стрелки на месте! Нажми AM/PM, чтобы сменить половину суток.",
     "wrongSetTry": "Близко! Совмести стрелки с оранжевым пунктиром и проверь снова.",
     "wrongElapsedLow": "Немного маловато — пересчитай шаги до целого часа.",
-    "wrongElapsedHigh": "Немного многовато — пересчитай шаги до целого часа."
+    "wrongElapsedHigh": "Немного многовато — пересчитай шаги до целого часа.",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -1379,7 +1390,8 @@ const messages = {
     "wrongSetPeriodMsg": "İbreler doğru! Günün dilimini değiştirmek için AM/PM düğmesine dokun.",
     "wrongSetTry": "Çok yakın! Turuncu kesikli ibrelerle hizalayıp tekrar dene.",
     "wrongElapsedLow": "Biraz kısa oldu — tam saate tamamlama adımlarını tekrar say.",
-    "wrongElapsedHigh": "Biraz uzun oldu — tam saate tamamlama adımlarını tekrar say."
+    "wrongElapsedHigh": "Biraz uzun oldu — tam saate tamamlama adımlarını tekrar say.",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1494,7 +1506,8 @@ const messages = {
     "wrongSetPeriodMsg": "العقارب متطابقة! اضغط على صباحاً/مساءً لتبديل الفترة.",
     "wrongSetTry": "قريب! طابق العقارب مع الخطوط البرتقالية المتقطعة وحاول مجدداً.",
     "wrongElapsedLow": "أقل قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة.",
-    "wrongElapsedHigh": "أكثر قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة."
+    "wrongElapsedHigh": "أكثر قليلاً — أعد عدّ خطوات الإكمال إلى الساعة الكاملة.",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1609,7 +1622,8 @@ const messages = {
     "wrongSetPeriodMsg": "सुइयाँ सही हैं! सुबह/शाम बदलने के लिए AM/PM दबाएँ।",
     "wrongSetTry": "करीब हैं! नारंगी डैश सुइयों से मिलाएँ और फिर जाँचें।",
     "wrongElapsedLow": "थोड़ा कम है — पूरे घंटे तक के चरण फिर से गिनें।",
-    "wrongElapsedHigh": "थोड़ा ज़्यादा है — पूरे घंटे तक के चरण फिर से गिनें।"
+    "wrongElapsedHigh": "थोड़ा ज़्यादा है — पूरे घंटे तक के चरण फिर से गिनें।",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1724,7 +1738,8 @@ const messages = {
     "wrongSetPeriodMsg": "কাঁটা মিলেছে! সকাল/বিকাল বদলাতে AM/PM চাপুন।",
     "wrongSetTry": "কাছাকাছি! কমলা ড্যাশ কাঁটার সাথে মিলিয়ে আবার চেষ্টা করুন।",
     "wrongElapsedLow": "একটু কম হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।",
-    "wrongElapsedHigh": "একটু বেশি হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।"
+    "wrongElapsedHigh": "একটু বেশি হয়েছে — পূর্ণ ঘণ্টার ধাপগুলো আবার গুনুন।",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1839,7 +1854,8 @@ const messages = {
     "wrongSetPeriodMsg": "Jarum sudah pas! Ketuk AM/PM untuk mengganti waktu siang/malam.",
     "wrongSetTry": "Dekat! Sejajarkan dengan jarum putus-putus oranye lalu cek lagi.",
     "wrongElapsedLow": "Sedikit terlalu singkat — coba hitung lagi langkah ke jam penuh.",
-    "wrongElapsedHigh": "Sedikit terlalu lama — coba hitung lagi langkah ke jam penuh."
+    "wrongElapsedHigh": "Sedikit terlalu lama — coba hitung lagi langkah ke jam penuh.",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1954,7 +1970,8 @@ const messages = {
     "wrongSetPeriodMsg": "Vị trí kim đã đúng! Hãy bấm Sáng/Chiều để đổi buổi.",
     "wrongSetTry": "Gần rồi! Căn trùng kim nét đứt màu cam rồi kiểm tra lại nhé.",
     "wrongElapsedLow": "Hơi ít một chút — thử đếm lại các bước tròn giờ nhé.",
-    "wrongElapsedHigh": "Hơi nhiều một chút — thử đếm lại các bước tròn giờ nhé."
+    "wrongElapsedHigh": "Hơi nhiều một chút — thử đếm lại các bước tròn giờ nhé.",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -2069,7 +2086,8 @@ const messages = {
     "wrongSetPeriodMsg": "ตำแหน่งเข็มตรงแล้ว! แตะ AM/PM เพื่อสลับช่วงเวลา",
     "wrongSetTry": "ใกล้เคียง! ลองหมุนให้ตรงเข็มประสีส้มแล้วตรวจอีกครั้ง",
     "wrongElapsedLow": "น้อยไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง",
-    "wrongElapsedHigh": "มากไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง"
+    "wrongElapsedHigh": "มากไปนิด — ลองนับขั้นไปชั่วโมงเต็มใหม่อีกครั้ง",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
